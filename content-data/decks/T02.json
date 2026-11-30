@@ -1,0 +1,37 @@
+{
+  "deck": {
+    "code": "T02",
+    "version": 1,
+    "name": "Số đếm & Thời gian",
+    "name_en": "Numbers & Time",
+    "description": "Từ vựng về số đếm, ngày tháng và thời gian",
+    "language": "en",
+    "icon": "t02-numbers",
+    "level": "A1",
+    "exam_tag": null,
+    "sort_order": 2
+  },
+  "source": "LearningE Team — Phan Anh Tuấn",
+  "words": [
+    {"uid": "T02-0001", "term": "zero", "reading": "/ˈzɪroʊ/", "pos": "số từ", "meaning": "số không", "example": "The temperature dropped to zero.", "example_translation": "Nhiệt độ giảm xuống không độ."},
+    {"uid": "T02-0002", "term": "hundred", "reading": "/ˈhʌndrəd/", "pos": "số từ", "meaning": "một trăm", "example": "There are a hundred students.", "example_translation": "Có một trăm học sinh."},
+    {"uid": "T02-0003", "term": "thousand", "reading": "/ˈθaʊzənd/", "pos": "số từ", "meaning": "một nghìn", "example": "It costs two thousand dong.", "example_translation": "Nó có giá hai nghìn đồng."},
+    {"uid": "T02-0004", "term": "first", "reading": "/fɜːrst/", "pos": "tính từ", "meaning": "thứ nhất", "example": "She was the first to arrive.", "example_translation": "Cô ấy là người đến đầu tiên."},
+    {"uid": "T02-0005", "term": "second", "reading": "/ˈsekənd/", "pos": "tính từ", "meaning": "thứ hai", "example": "He finished in second place.", "example_translation": "Anh ấy về nhì."},
+    {"uid": "T02-0006", "term": "half", "reading": "/hæf/", "pos": "danh từ", "meaning": "một nửa", "example": "I ate half of the cake.", "example_translation": "Tôi ăn một nửa cái bánh."},
+    {"uid": "T02-0007", "term": "minute", "reading": "/ˈmɪnɪt/", "pos": "danh từ", "meaning": "phút", "example": "Wait a minute, please.", "example_translation": "Vui lòng đợi một phút."},
+    {"uid": "T02-0008", "term": "hour", "reading": "/aʊr/", "pos": "danh từ", "meaning": "giờ", "example": "The class lasts one hour.", "example_translation": "Buổi học kéo dài một giờ."},
+    {"uid": "T02-0009", "term": "today", "reading": "/təˈdeɪ/", "pos": "trạng từ", "meaning": "hôm nay", "example": "Today is Monday.", "example_translation": "Hôm nay là thứ Hai."},
+    {"uid": "T02-0010", "term": "tomorrow", "reading": "/təˈmɒroʊ/", "pos": "trạng từ", "meaning": "ngày mai", "example": "I will go tomorrow.", "example_translation": "Tôi sẽ đi ngày mai."},
+    {"uid": "T02-0011", "term": "yesterday", "reading": "/ˈjestərdeɪ/", "pos": "trạng từ", "meaning": "hôm qua", "example": "I met her yesterday.", "example_translation": "Tôi gặp cô ấy hôm qua."},
+    {"uid": "T02-0012", "term": "week", "reading": "/wiːk/", "pos": "danh từ", "meaning": "tuần", "example": "There are seven days in a week.", "example_translation": "Một tuần có bảy ngày."},
+    {"uid": "T02-0013", "term": "month", "reading": "/mʌnθ/", "pos": "danh từ", "meaning": "tháng", "example": "January is the first month.", "example_translation": "Tháng Một là tháng đầu tiên."},
+    {"uid": "T02-0014", "term": "year", "reading": "/jɪr/", "pos": "danh từ", "meaning": "năm", "example": "A year has twelve months.", "example_translation": "Một năm có mười hai tháng."},
+    {"uid": "T02-0015", "term": "morning", "reading": "/ˈmɔːrnɪŋ/", "pos": "danh từ", "meaning": "buổi sáng", "example": "I exercise every morning.", "example_translation": "Tôi tập thể dục mỗi sáng."},
+    {"uid": "T02-0016", "term": "afternoon", "reading": "/ˌæftərˈnuːn/", "pos": "danh từ", "meaning": "buổi chiều", "example": "We have class in the afternoon.", "example_translation": "Chúng tôi có lớp buổi chiều."},
+    {"uid": "T02-0017", "term": "evening", "reading": "/ˈiːvnɪŋ/", "pos": "danh từ", "meaning": "buổi tối", "example": "Good evening, everyone!", "example_translation": "Chào buổi tối, mọi người!"},
+    {"uid": "T02-0018", "term": "midnight", "reading": "/ˈmɪdnaɪt/", "pos": "danh từ", "meaning": "nửa đêm", "example": "He came home at midnight.", "example_translation": "Anh ấy về nhà lúc nửa đêm."},
+    {"uid": "T02-0019", "term": "early", "reading": "/ˈɜːrli/", "pos": "tính từ", "meaning": "sớm", "example": "She wakes up early.", "example_translation": "Cô ấy dậy sớm."},
+    {"uid": "T02-0020", "term": "late", "reading": "/leɪt/", "pos": "tính từ", "meaning": "muộn, trễ", "example": "Don't be late for school.", "example_translation": "Đừng đi học trễ."}
+  ]
+}
