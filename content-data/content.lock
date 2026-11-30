@@ -1,7 +1,7 @@
 # content.lock — tự sinh bằng tools/content.ps1 lock, không sửa tay
 exam	E01	1	d3ea72c56ad5aa572545b86bff36a5bcdb99fe452f7676b170185f64f0af7600
 deck	J01	1	a4efa5db92e7a25f9f40b1795486b46192062297b4aa085fedfe77be9929d594
-deck	T01	2	7d6aeaf7263435b43363cbf52899e909ef7b13ee6138b99d6a158f3ed9b550cb
+deck	T01	1	ed969ba9982cd20ac4fa72b5e2f6063943c9bee926a7ea3971ae70c9b52654fb
 deck	T02	1	8d4cb090af5558e6490f3134ed7744abf2d3d7f8551ca2a9db1254af4885d4fa
 deck	T03	1	954fe1d0ba2ce35535851e7e0f93e9ff3aac3bae94c56533eb234f0061fc30fc
 deck	T04	1	c008db571fb7e8114264e78d9231aae7498a261ffd4ea1dd994da8f0b6f675d7
@@ -34,14 +34,6 @@ word	T01-0009	cousin
 word	T01-0010	parents
 word	T01-0011	son
 word	T01-0012	daughter
-word	T01-0013	husband
-word	T01-0014	wife
-word	T01-0015	baby
-word	T01-0016	nephew
-word	T01-0017	niece
-word	T01-0018	grandchild
-word	T01-0019	relative
-word	T01-0020	family
 word	T02-0001	zero
 word	T02-0002	hundred
 word	T02-0003	thousand
