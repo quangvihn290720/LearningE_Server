@@ -1,0 +1,37 @@
+{
+  "deck": {
+    "code": "T03",
+    "version": 1,
+    "name": "Màu sắc & Hình dạng",
+    "name_en": "Colors & Shapes",
+    "description": "Từ vựng về màu sắc và hình dạng cơ bản",
+    "language": "en",
+    "icon": "t03-colors",
+    "level": "A1",
+    "exam_tag": null,
+    "sort_order": 3
+  },
+  "source": "LearningE Team — Phan Anh Tuấn",
+  "words": [
+    {"uid": "T03-0001", "term": "red", "reading": "/red/", "pos": "tính từ", "meaning": "đỏ", "example": "She has a red dress.", "example_translation": "Cô ấy có một chiếc váy đỏ."},
+    {"uid": "T03-0002", "term": "blue", "reading": "/bluː/", "pos": "tính từ", "meaning": "xanh dương", "example": "The sky is blue today.", "example_translation": "Hôm nay trời xanh."},
+    {"uid": "T03-0003", "term": "green", "reading": "/ɡriːn/", "pos": "tính từ", "meaning": "xanh lá", "example": "The grass is green.", "example_translation": "Cỏ màu xanh lá."},
+    {"uid": "T03-0004", "term": "yellow", "reading": "/ˈjeloʊ/", "pos": "tính từ", "meaning": "vàng", "example": "Bananas are yellow.", "example_translation": "Chuối có màu vàng."},
+    {"uid": "T03-0005", "term": "black", "reading": "/blæk/", "pos": "tính từ", "meaning": "đen", "example": "He wears a black hat.", "example_translation": "Anh ấy đội mũ đen."},
+    {"uid": "T03-0006", "term": "white", "reading": "/waɪt/", "pos": "tính từ", "meaning": "trắng", "example": "Snow is white.", "example_translation": "Tuyết có màu trắng."},
+    {"uid": "T03-0007", "term": "orange", "reading": "/ˈɒrɪndʒ/", "pos": "tính từ", "meaning": "cam", "example": "The sunset is orange.", "example_translation": "Hoàng hôn có màu cam."},
+    {"uid": "T03-0008", "term": "pink", "reading": "/pɪŋk/", "pos": "tính từ", "meaning": "hồng", "example": "She loves pink flowers.", "example_translation": "Cô ấy thích hoa hồng."},
+    {"uid": "T03-0009", "term": "purple", "reading": "/ˈpɜːrpəl/", "pos": "tính từ", "meaning": "tím", "example": "Grapes can be purple.", "example_translation": "Nho có thể màu tím."},
+    {"uid": "T03-0010", "term": "brown", "reading": "/braʊn/", "pos": "tính từ", "meaning": "nâu", "example": "The table is brown.", "example_translation": "Cái bàn màu nâu."},
+    {"uid": "T03-0011", "term": "gray", "reading": "/ɡreɪ/", "pos": "tính từ", "meaning": "xám", "example": "The building is gray.", "example_translation": "Tòa nhà có màu xám."},
+    {"uid": "T03-0012", "term": "color", "reading": "/ˈkʌlər/", "pos": "danh từ", "meaning": "màu sắc", "example": "What color do you like?", "example_translation": "Bạn thích màu gì?"},
+    {"uid": "T03-0013", "term": "circle", "reading": "/ˈsɜːrkəl/", "pos": "danh từ", "meaning": "hình tròn", "example": "Draw a circle on the paper.", "example_translation": "Vẽ một hình tròn trên giấy."},
+    {"uid": "T03-0014", "term": "square", "reading": "/skwer/", "pos": "danh từ", "meaning": "hình vuông", "example": "The box is a square.", "example_translation": "Cái hộp hình vuông."},
+    {"uid": "T03-0015", "term": "triangle", "reading": "/ˈtraɪæŋɡəl/", "pos": "danh từ", "meaning": "hình tam giác", "example": "A triangle has three sides.", "example_translation": "Hình tam giác có ba cạnh."},
+    {"uid": "T03-0016", "term": "rectangle", "reading": "/ˈrektæŋɡəl/", "pos": "danh từ", "meaning": "hình chữ nhật", "example": "The screen is a rectangle.", "example_translation": "Màn hình hình chữ nhật."},
+    {"uid": "T03-0017", "term": "star", "reading": "/stɑːr/", "pos": "danh từ", "meaning": "ngôi sao", "example": "There are many stars tonight.", "example_translation": "Tối nay có nhiều ngôi sao."},
+    {"uid": "T03-0018", "term": "heart", "reading": "/hɑːrt/", "pos": "danh từ", "meaning": "hình trái tim", "example": "She drew a heart on the card.", "example_translation": "Cô ấy vẽ hình trái tim lên thiệp."},
+    {"uid": "T03-0019", "term": "bright", "reading": "/braɪt/", "pos": "tính từ", "meaning": "sáng, tươi sáng", "example": "The room is very bright.", "example_translation": "Phòng rất sáng."},
+    {"uid": "T03-0020", "term": "dark", "reading": "/dɑːrk/", "pos": "tính từ", "meaning": "tối, đậm", "example": "It is dark outside.", "example_translation": "Bên ngoài rất tối."}
+  ]
+}

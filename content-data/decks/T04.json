@@ -1,0 +1,37 @@
+{
+  "deck": {
+    "code": "T04",
+    "version": 1,
+    "name": "Cơ thể người",
+    "name_en": "Human Body",
+    "description": "Từ vựng về các bộ phận trên cơ thể người",
+    "language": "en",
+    "icon": "t04-body",
+    "level": "A1",
+    "exam_tag": null,
+    "sort_order": 4
+  },
+  "source": "LearningE Team — Phan Anh Tuấn",
+  "words": [
+    {"uid": "T04-0001", "term": "head", "reading": "/hed/", "pos": "danh từ", "meaning": "đầu", "example": "He nodded his head.", "example_translation": "Anh ấy gật đầu."},
+    {"uid": "T04-0002", "term": "face", "reading": "/feɪs/", "pos": "danh từ", "meaning": "khuôn mặt", "example": "She has a pretty face.", "example_translation": "Cô ấy có khuôn mặt xinh đẹp."},
+    {"uid": "T04-0003", "term": "eye", "reading": "/aɪ/", "pos": "danh từ", "meaning": "mắt", "example": "She has brown eyes.", "example_translation": "Cô ấy có đôi mắt nâu."},
+    {"uid": "T04-0004", "term": "ear", "reading": "/ɪr/", "pos": "danh từ", "meaning": "tai", "example": "He can't hear with his left ear.", "example_translation": "Anh ấy không nghe được bằng tai trái."},
+    {"uid": "T04-0005", "term": "nose", "reading": "/noʊz/", "pos": "danh từ", "meaning": "mũi", "example": "The dog has a wet nose.", "example_translation": "Con chó có cái mũi ướt."},
+    {"uid": "T04-0006", "term": "mouth", "reading": "/maʊθ/", "pos": "danh từ", "meaning": "miệng", "example": "Open your mouth wide.", "example_translation": "Mở miệng rộng ra."},
+    {"uid": "T04-0007", "term": "tooth", "reading": "/tuːθ/", "pos": "danh từ", "meaning": "răng", "example": "Brush your teeth twice a day.", "example_translation": "Đánh răng hai lần mỗi ngày."},
+    {"uid": "T04-0008", "term": "hair", "reading": "/her/", "pos": "danh từ", "meaning": "tóc", "example": "She has long black hair.", "example_translation": "Cô ấy có mái tóc đen dài."},
+    {"uid": "T04-0009", "term": "hand", "reading": "/hænd/", "pos": "danh từ", "meaning": "bàn tay", "example": "Wash your hands before eating.", "example_translation": "Rửa tay trước khi ăn."},
+    {"uid": "T04-0010", "term": "finger", "reading": "/ˈfɪŋɡər/", "pos": "danh từ", "meaning": "ngón tay", "example": "She pointed with her finger.", "example_translation": "Cô ấy chỉ bằng ngón tay."},
+    {"uid": "T04-0011", "term": "arm", "reading": "/ɑːrm/", "pos": "danh từ", "meaning": "cánh tay", "example": "He broke his arm playing football.", "example_translation": "Anh ấy gãy tay khi chơi bóng đá."},
+    {"uid": "T04-0012", "term": "leg", "reading": "/leɡ/", "pos": "danh từ", "meaning": "chân (cả chân)", "example": "My legs hurt after running.", "example_translation": "Chân tôi đau sau khi chạy."},
+    {"uid": "T04-0013", "term": "foot", "reading": "/fʊt/", "pos": "danh từ", "meaning": "bàn chân", "example": "He stepped on my foot.", "example_translation": "Anh ấy dẫm lên chân tôi."},
+    {"uid": "T04-0014", "term": "knee", "reading": "/niː/", "pos": "danh từ", "meaning": "đầu gối", "example": "She fell and hurt her knee.", "example_translation": "Cô ấy ngã và đau đầu gối."},
+    {"uid": "T04-0015", "term": "shoulder", "reading": "/ˈʃoʊldər/", "pos": "danh từ", "meaning": "vai", "example": "He put his bag on his shoulder.", "example_translation": "Anh ấy đặt túi lên vai."},
+    {"uid": "T04-0016", "term": "neck", "reading": "/nek/", "pos": "danh từ", "meaning": "cổ", "example": "She wears a scarf around her neck.", "example_translation": "Cô ấy quấn khăn quanh cổ."},
+    {"uid": "T04-0017", "term": "back", "reading": "/bæk/", "pos": "danh từ", "meaning": "lưng", "example": "My back hurts from sitting too long.", "example_translation": "Lưng tôi đau vì ngồi quá lâu."},
+    {"uid": "T04-0018", "term": "stomach", "reading": "/ˈstʌmək/", "pos": "danh từ", "meaning": "bụng, dạ dày", "example": "My stomach is full.", "example_translation": "Bụng tôi no rồi."},
+    {"uid": "T04-0019", "term": "skin", "reading": "/skɪn/", "pos": "danh từ", "meaning": "da", "example": "Protect your skin from the sun.", "example_translation": "Bảo vệ da khỏi ánh nắng mặt trời."},
+    {"uid": "T04-0020", "term": "body", "reading": "/ˈbɒdi/", "pos": "danh từ", "meaning": "cơ thể", "example": "Exercise is good for the body.", "example_translation": "Tập thể dục tốt cho cơ thể."}
+  ]
+}

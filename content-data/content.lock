@@ -1,7 +1,10 @@
 # content.lock — tự sinh bằng tools/content.ps1 lock, không sửa tay
 exam	E01	1	d3ea72c56ad5aa572545b86bff36a5bcdb99fe452f7676b170185f64f0af7600
 deck	J01	1	a4efa5db92e7a25f9f40b1795486b46192062297b4aa085fedfe77be9929d594
-deck	T01	1	ed969ba9982cd20ac4fa72b5e2f6063943c9bee926a7ea3971ae70c9b52654fb
+deck	T01	2	7d6aeaf7263435b43363cbf52899e909ef7b13ee6138b99d6a158f3ed9b550cb
+deck	T02	1	8d4cb090af5558e6490f3134ed7744abf2d3d7f8551ca2a9db1254af4885d4fa
+deck	T03	1	954fe1d0ba2ce35535851e7e0f93e9ff3aac3bae94c56533eb234f0061fc30fc
+deck	T04	1	c008db571fb7e8114264e78d9231aae7498a261ffd4ea1dd994da8f0b6f675d7
 deck	T05	1	38a2aa656ef96998f6e56fcea38e5989e88b07c190a83516a71dca71edfcc160
 deck	T06	1	e69c8e465f4348ff21350f095b35a29a80f58df1251c33018a2e80f55020c23c
 deck	T07	1	93c5623f52039b74403c60dcfcceeda02700a078e8b5bf4f53ff07136551d080
@@ -31,6 +34,74 @@ word	T01-0009	cousin
 word	T01-0010	parents
 word	T01-0011	son
 word	T01-0012	daughter
+word	T01-0013	husband
+word	T01-0014	wife
+word	T01-0015	baby
+word	T01-0016	nephew
+word	T01-0017	niece
+word	T01-0018	grandchild
+word	T01-0019	relative
+word	T01-0020	family
+word	T02-0001	zero
+word	T02-0002	hundred
+word	T02-0003	thousand
+word	T02-0004	first
+word	T02-0005	second
+word	T02-0006	half
+word	T02-0007	minute
+word	T02-0008	hour
+word	T02-0009	today
+word	T02-0010	tomorrow
+word	T02-0011	yesterday
+word	T02-0012	week
+word	T02-0013	month
+word	T02-0014	year
+word	T02-0015	morning
+word	T02-0016	afternoon
+word	T02-0017	evening
+word	T02-0018	midnight
+word	T02-0019	early
+word	T02-0020	late
+word	T03-0001	red
+word	T03-0002	blue
+word	T03-0003	green
+word	T03-0004	yellow
+word	T03-0005	black
+word	T03-0006	white
+word	T03-0007	orange
+word	T03-0008	pink
+word	T03-0009	purple
+word	T03-0010	brown
+word	T03-0011	gray
+word	T03-0012	color
+word	T03-0013	circle
+word	T03-0014	square
+word	T03-0015	triangle
+word	T03-0016	rectangle
+word	T03-0017	star
+word	T03-0018	heart
+word	T03-0019	bright
+word	T03-0020	dark
+word	T04-0001	head
+word	T04-0002	face
+word	T04-0003	eye
+word	T04-0004	ear
+word	T04-0005	nose
+word	T04-0006	mouth
+word	T04-0007	tooth
+word	T04-0008	hair
+word	T04-0009	hand
+word	T04-0010	finger
+word	T04-0011	arm
+word	T04-0012	leg
+word	T04-0013	foot
+word	T04-0014	knee
+word	T04-0015	shoulder
+word	T04-0016	neck
+word	T04-0017	back
+word	T04-0018	stomach
+word	T04-0019	skin
+word	T04-0020	body
 word	T05-0001	bread
 word	T05-0002	rice
 word	T05-0003	egg
