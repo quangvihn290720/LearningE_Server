@@ -1,0 +1,155 @@
+package com.learninge.server.content.edit;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.learninge.server.content.domain.ContentBundle;
+import com.learninge.server.content.domain.ContentBundle.Deck;
+import com.learninge.server.content.domain.ContentBundle.DeckFile;
+import com.learninge.server.content.domain.ContentBundle.Word;
+import com.learninge.server.content.domain.ContentLock;
+import com.learninge.server.content.service.ContentReader;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+class ContentEditorTest {
+    private ContentBundle bundle;
+    private ContentLock lock;
+
+    @BeforeEach
+    void readRealContent() throws IOException {
+        Path directory = Path.of(System.getProperty("content.dir"));
+        bundle = ContentReader.read(directory);
+        lock = ContentLock.parse(Files.readString(directory.resolve("content.lock")));
+    }
+
+    private DeckFile deck(String code) {
+        return bundle.decks().stream().filter(d -> d.deck().code().equals(code)).findFirst().orElseThrow();
+    }
+
+    private static Word word(String uid, String term, String meaning) {
+        return new Word(uid, term, null, null, meaning, null, null);
+    }
+
+    @Test
+    void addEditDeleteGivesNewUidsBumpsVersionAndReportsEachChange() {
+        DeckFile t05 = deck("T05");
+        List<Word> words = new ArrayList<>(t05.words());
+        Word first = words.removeFirst();
+        Word second = words.getFirst();
+        words.set(0, new Word(second.uid(), second.term(), second.reading(), second.pos(), "nghĩa mới",
+                second.example(), second.exampleTranslation()));
+        words.add(word(null, "zeppelin", "khí cầu"));
+
+        ContentEditor.Saved saved = ContentEditor.save(bundle, lock, new DeckFile(t05.deck(), t05.source(), words));
+
+        assertThat(saved.deck().deck().version()).isEqualTo(lock.items().get("T05").version() + 1);
+        Word added = saved.deck().words().getLast();
+        assertThat(added.uid()).isEqualTo("T05-%04d".formatted(lock.nextNumber("T05")));
+        assertThat(saved.changes())
+                .extracting(ContentEditor.Change::toString)
+                .containsExactlyInAnyOrder(
+                        "~ " + second.uid() + " " + second.term(),
+                        "+ " + added.uid() + " zeppelin",
+                        "- " + first.uid() + " " + first.term());
+        assertThat(saved.lock().words().get(first.uid()).active()).isFalse();
+        assertThat(saved.lock().items().get("T05").version()).isEqualTo(saved.deck().deck().version());
+    }
+
+    @Test
+    void savingTheSameDeckIsRejected() {
+        DeckFile t05 = deck("T05");
+        assertThatThrownBy(() -> ContentEditor.save(bundle, lock, t05))
+                .isInstanceOf(ContentEditor.Rejected.class)
+                .hasMessageContaining("không có gì thay đổi");
+    }
+
+    @Test
+    void uidOfDeletedWordCannotComeBackAsAnotherWord() {
+        DeckFile t05 = deck("T05");
+        Word gone = t05.words().getFirst();
+        List<Word> without = new ArrayList<>(t05.words().subList(1, t05.words().size()));
+        ContentEditor.Saved deleted = ContentEditor.save(bundle, lock, new DeckFile(t05.deck(), t05.source(), without));
+        ContentBundle after = replace(deleted.deck());
+
+        List<Word> reused = new ArrayList<>(deleted.deck().words());
+        reused.add(word(gone.uid(), "something else", "khác hẳn"));
+        DeckFile edited = new DeckFile(deleted.deck().deck(), t05.source(), reused);
+
+        assertThatThrownBy(() -> ContentEditor.save(after, deleted.lock(), edited))
+                .isInstanceOf(ContentEditor.Rejected.class)
+                .hasMessageContaining("không được dùng lại");
+    }
+
+    @Test
+    void newDeckStartsAtVersionOneWithFreshUids() {
+        Deck deck = new Deck("T16", 99, "Thời tiết", "Weather", null, "en", null, "A1", null, 116, null);
+        DeckFile edited = new DeckFile(deck, "Tự soạn", List.of(word(null, "rain", "mưa"), word(null, "snow", "tuyết")));
+
+        ContentEditor.Saved saved = ContentEditor.save(bundle, lock, edited);
+
+        assertThat(saved.deck().deck().version()).isEqualTo(1);
+        assertThat(saved.deck().words()).extracting(Word::uid).containsExactly("T16-0001", "T16-0002");
+        assertThat(saved.lock().items()).containsKey("T16");
+        assertThat(saved.changes()).hasSize(2);
+    }
+
+    @Test
+    void newDeckNeedsAValidUnusedCode() {
+        Deck bad = new Deck("t16", 1, "x", "x", null, "en", null, "A1", null, 116, null);
+        assertThatThrownBy(() -> ContentEditor.save(bundle, lock, new DeckFile(bad, "", List.of())))
+                .isInstanceOf(ContentEditor.Rejected.class)
+                .hasMessageContaining("mã bộ mới");
+    }
+
+    @Test
+    void invalidWordIsRejectedWithTheValidatorsMessage() {
+        DeckFile t05 = deck("T05");
+        List<Word> words = new ArrayList<>(t05.words());
+        words.add(word(null, "x".repeat(51), "quá dài"));
+
+        assertThatThrownBy(() -> ContentEditor.save(bundle, lock, new DeckFile(t05.deck(), t05.source(), words)))
+                .isInstanceOfSatisfying(
+                        ContentEditor.Rejected.class, e -> assertThat(e.errors()).isNotEmpty());
+    }
+
+    @Test
+    void wrongUidFormatIsRejected() {
+        DeckFile t05 = deck("T05");
+        List<Word> words = new ArrayList<>(t05.words());
+        words.add(word("T06-0001", "lost", "lạc bộ"));
+
+        assertThatThrownBy(() -> ContentEditor.save(bundle, lock, new DeckFile(t05.deck(), t05.source(), words)))
+                .isInstanceOf(ContentEditor.Rejected.class)
+                .hasMessageContaining("uid sai");
+    }
+
+    @Test
+    void writtenJsonReadsBackToTheSameDeck(@org.junit.jupiter.api.io.TempDir Path copy) throws IOException {
+        Path source = Path.of(System.getProperty("content.dir"));
+        Files.createDirectories(copy.resolve("decks"));
+        Files.copy(source.resolve("languages.json"), copy.resolve("languages.json"));
+        Files.copy(source.resolve("exams.json"), copy.resolve("exams.json"));
+        DeckFile t05 = deck("T05");
+        List<Word> words = new ArrayList<>(t05.words());
+        words.add(new Word(null, "quote \"it\"", "ˈkwoʊt", "danh từ", "trích, dấu phẩy, chấm phẩy;", "Say \"hi\".", "Nói \"chào\"."));
+        ContentEditor.Saved saved = ContentEditor.save(bundle, lock, new DeckFile(t05.deck(), t05.source(), words));
+        Files.writeString(copy.resolve("decks/T05.json"), saved.deckJson());
+
+        assertThat(ContentReader.read(copy).decks()).containsExactly(saved.deck());
+    }
+
+    private ContentBundle replace(DeckFile changed) {
+        List<DeckFile> decks = bundle.decks().stream()
+                .map(d -> d.deck().code().equals(changed.deck().code()) ? changed : d)
+                .toList();
+        return new ContentBundle(bundle.languages(), decks, bundle.exams());
+    }
+}
