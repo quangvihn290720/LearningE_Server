@@ -26,7 +26,7 @@ umask 077
 {
   while IFS= read -r line; do
     case "$line" in
-      LEARNINGE_INTERNAL_TOKEN=|LEARNINGE_SERVER_KEY=|LEARNINGE_PSEUDONYM_KEY=) echo "$line$(key)" ;;
+      LEARNINGE_INTERNAL_TOKEN=|LEARNINGE_SERVER_KEY=|LEARNINGE_PSEUDONYM_KEY=|LEARNINGE_ADMIN_PROXY_TOKEN=) echo "$line$(key)" ;;
       MONGO_*_PASSWORD=) echo "$line$(password)" ;;
       *) if [ "$mode" = prod ]; then for_prod "$line"; else echo "$line"; fi ;;
     esac

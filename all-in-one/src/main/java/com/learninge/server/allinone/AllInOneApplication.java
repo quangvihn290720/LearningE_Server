@@ -48,7 +48,13 @@ public final class AllInOneApplication {
                 return List.of(arg.substring(ONLY.length()).split(","));
             }
         }
-        return AllInOne.ALL;
+        String token = System.getenv("LEARNINGE_ADMIN_GITHUB_TOKEN");
+        if (token == null || token.isBlank()) {
+            return AllInOne.ALL;
+        }
+        List<String> all = new ArrayList<>(AllInOne.ALL);
+        all.add(AllInOne.ADMIN);
+        return all;
     }
 
     private static String[] extra(String[] args) {

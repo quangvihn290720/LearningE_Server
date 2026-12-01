@@ -172,3 +172,28 @@ $S stop edge
 $S run --rm --no-deps edge --only=sync --ops=restore --from=/backup/sync-….db
 $S up -d --wait
 ```
+
+## 8. Trang admin nội dung
+
+Trang `admin.<tên miền>` để nhóm dev thêm, sửa bộ từ (docs/NOI-DUNG-HOC.md). Lưu là mở PR, không ghi thẳng MongoDB.
+Chạy trong JVM của chế độ gộp, thêm khoảng 40 MB RAM.
+
+1. Cloudflare: bản ghi `A` tên `admin` → IP máy, **DNS only (mây xám)**.
+2. GitHub → Settings → Developer settings → **Fine-grained tokens** → Generate:
+   - *Repository access*: Only select repositories → `LearningE_Server`.
+   - *Permissions*: **Contents** và **Pull requests**: Read and write. Không cấp gì khác.
+   - *Expiration*: tối đa 1 năm; đặt nhắc gia hạn.
+3. Trên máy chủ:
+
+```bash
+cd /opt/LearningE_Server/deploy
+./enable-admin.sh admin.example.com      # hỏi token (không hiện khi gõ) và tài khoản đầu tiên
+./admin-user.sh tuan                     # mỗi dev một tài khoản; --remove để bỏ
+```
+
+- Đăng nhập do Caddy kiểm (mật khẩu băm bcrypt trong `deploy/admin-users`, không lên Git). Caddy gửi kèm tên người
+  dùng và khóa `LEARNINGE_ADMIN_PROXY_TOKEN`; gọi thẳng cổng 8090 mà thiếu khóa thì bị từ chối.
+- Token GitHub chỉ nằm trong `deploy/.env`. Lộ token: thu hồi trên GitHub, tạo token mới, sửa dòng
+  `LEARNINGE_ADMIN_GITHUB_TOKEN` rồi `docker compose up -d`.
+- Lỗi khi lưu: `docker compose logs edge | grep admin_`.
+- Tắt trang: bỏ `:docker-compose.admin.yml` khỏi `COMPOSE_FILE` trong `deploy/.env`, rồi `docker compose up -d --remove-orphans`.

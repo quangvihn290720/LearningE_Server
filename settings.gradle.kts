@@ -25,5 +25,6 @@ include(
     "content",
     "gamification",
     "insight",
+    "admin",
     "all-in-one",
 )

@@ -1,0 +1,17 @@
+# Trang admin nội dung học trên admin.<tên miền>. Bật bằng deploy/enable-admin.sh (thêm tệp này vào COMPOSE_FILE).
+# Chỉ dùng cùng docker-compose.small.yml và docker-compose.tls.yml.
+services:
+  edge:
+    environment:
+      LEARNINGE_ADMIN_GITHUB_TOKEN: ${LEARNINGE_ADMIN_GITHUB_TOKEN:?chạy deploy/enable-admin.sh}
+      LEARNINGE_ADMIN_PROXY_TOKEN: ${LEARNINGE_ADMIN_PROXY_TOKEN:?chạy deploy/enable-admin.sh}
+      LEARNINGE_ADMIN_REPO: ${LEARNINGE_ADMIN_REPO:-quangvihn290720/LearningE_Server}
+      ADMIN_LISTEN_HOST: 0.0.0.0    # trong mạng của Docker; cổng 8090 không publish ra máy chủ
+
+  caddy:
+    environment:
+      ADMIN_DOMAIN: ${ADMIN_DOMAIN:?chạy deploy/enable-admin.sh}
+      LEARNINGE_ADMIN_PROXY_TOKEN: ${LEARNINGE_ADMIN_PROXY_TOKEN:?chạy deploy/enable-admin.sh}
+    volumes:
+      - ./caddy/admin.caddy:/etc/caddy/sites/admin.caddy:ro
+      - ./admin-users:/etc/caddy/admin-users:ro
