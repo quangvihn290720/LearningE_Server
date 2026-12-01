@@ -3,9 +3,10 @@
 #   deploy/deploy.sh            commit mới nhất của main
 #   deploy/deploy.sh <commit>   commit cụ thể, kể cả để quay lại bản cũ
 # Thứ tự: kéo image → sao lưu → đổi mã nguồn → chạy → nạp nội dung → gọi thử qua TLS. Image chưa có thì dừng trước
-# khi đụng tới bản đang chạy.
+# khi đụng tới bản đang chạy. Đang có lần deploy khác (vd auto-deploy.sh) thì thoát mã 75.
 set -euo pipefail
 
+STATE="${LEARNINGE_STATE_DIR:-$HOME/.local/state/learninge}"
 OPS_JVM="-Xmx128m -Dorg.sqlite.tmpdir=/app/native -Dio.netty.native.workdir=/app/native"
 
 fail() {
@@ -39,6 +40,9 @@ main() {
   domain=$(env_value EDGE_DOMAIN)
   previous=$(env_value LEARNINGE_TAG)
   [ -n "$domain" ] && [ -n "$(env_value COMPOSE_FILE)" ] || fail "deploy/.env không phải bản prod"
+  mkdir -p "$STATE"
+  exec 9> "$STATE/deploy.lock"
+  flock -n 9 || { echo "Đang có lần deploy khác, thử lại sau" >&2; exit 75; }
   [ -z "$(git status --porcelain)" ] || fail "mã nguồn trên máy có sửa đổi, xem: git status"
   git fetch -q origin main
   commit=$(git rev-parse --verify -q "${1:-origin/main}^{commit}") || fail "không có commit ${1:-}"

@@ -51,8 +51,24 @@ deploy/deploy.sh                    # kéo image, chạy, nạp nội dung, gọ
 **Cất `deploy/.env` ở nơi an toàn ngoài máy chủ.** Mất `LEARNINGE_PSEUDONYM_KEY` thì số liệu cũ không nối được với
 người dùng; mất `LEARNINGE_SERVER_KEY` thì bộ đếm khóa đăng nhập về 0; mất mật khẩu Mongo thì không vào được kho phụ.
 
-**Lên bản mới:** `deploy/deploy.sh`. Script sao lưu trước, và dừng trước khi đụng tới bản đang chạy nếu chưa có image.
-**Quay lại:** `deploy/deploy.sh <commit cũ>`. Nếu bản mới đã đổi lược đồ SQLite (thêm tệp trong
+**Tự deploy (CD).** Bật một lần, sau đó mỗi lần merge vào `main` thì 5–10 phút sau server tự lên bản mới:
+
+```bash
+bash deploy/install-auto-deploy.sh        # hẹn giờ systemd mỗi 5 phút; --remove để gỡ
+deploy/auto-deploy.sh status              # bản đang chạy, bản mới nhất, lần kiểm kế tiếp
+journalctl -u learninge-deploy -n 50      # nhật ký
+```
+
+- Chỉ chạy khi CI trên `main` xanh, vì image chỉ có sau khi test qua. Chờ quá 1 giờ thì báo.
+- Commit chỉ đổi `docs/`, `bruno/`, `.github/` hay tệp `.md` thì không khởi động lại server.
+- Bản mới không lên thì tự quay lại bản trước một lần, báo, và không thử lại bản đó; commit mới trên `main` mới thử tiếp.
+- Đặt `ALERT_WEBHOOK_URL=https://…` (Discord, Slack) trong `deploy/.env` để nhận tin khi lên bản mới hoặc khi lỗi.
+- Tự tay quay lại bản cũ thì tạm dừng trước, nếu không lần kiểm sau sẽ đưa lại bản mới nhất:
+  `deploy/auto-deploy.sh pause`, xong việc thì `resume`.
+
+**Lên bản mới bằng tay:** `deploy/deploy.sh`. Script sao lưu trước, và dừng trước khi đụng tới bản đang chạy nếu chưa có
+image. Đang có lần deploy khác thì thoát ngay, không chạy chồng.
+**Quay lại:** `deploy/auto-deploy.sh pause`, rồi `deploy/deploy.sh <commit cũ>`. Nếu bản mới đã đổi lược đồ SQLite (thêm tệp trong
 `db/migration`), bản cũ có thể chạy sai trên lược đồ mới: khôi phục bản sao lưu ngay trước khi đổi (mục 4 và 7).
 
 Trong `/opt/LearningE_Server/deploy`, `docker compose …` tự dùng đúng hai tệp compose, không cần `-f`.
