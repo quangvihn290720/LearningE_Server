@@ -4,6 +4,7 @@ build/
 *.iml
 .vscode/
 out/
+bin/
 # secrets and data never leave the machine
 .env
 deploy/.env
