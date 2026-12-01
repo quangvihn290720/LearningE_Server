@@ -19,9 +19,22 @@ Quên luật nào thì lệnh `lock`, CI hoặc lệnh nạp sẽ báo lỗi và
 
 ## Làm việc hằng ngày
 
+### Trang admin (dễ nhất)
+Mở `https://admin.<tên miền>`, đăng nhập bằng tài khoản dev của mình.
+- Danh sách bộ → bấm một bộ: sửa ô trực tiếp, **+ Thêm từ**, **Xóa** (bấm lại để hoàn tác), sửa thông tin bộ, tích
+  **Ẩn bộ này**. Dòng xanh là thêm, vàng là sửa, đỏ là xóa.
+- **Nhập CSV…**: thay danh sách từ bằng tệp CSV, xem các dòng tô màu trước rồi mới lưu. **Xuất CSV** để sửa bằng Excel.
+- **+ Bộ mới** để tạo bộ.
+- **Lưu và mở PR**: trang tự cấp uid, tăng version, ghi `content.lock`, kiểm lỗi như CI rồi commit vào nhánh
+  `content/admin` và mở PR. Lưu tiếp thì dồn vào cùng PR. Một người merge, khoảng 10 phút sau app có nội dung mới.
+- Báo "vừa được người khác lưu": tải lại trang rồi sửa tiếp.
+- Đề thi chưa sửa được ở trang này.
+
+Cách bật trang: docs/VAN-HANH.md mục 8.
+
 Cần JDK 17 trở lên để chạy Gradle; không cần Docker hay MongoDB.
 
-### Thêm, sửa, xóa từ bằng Excel/Google Sheets (nên dùng)
+### Thêm, sửa, xóa từ bằng Excel/Google Sheets, trên máy có repo
 ```powershell
 tools/content.ps1 export T05 T05.csv     # 1. xuất
 # 2. sửa T05.csv bằng Excel/Sheets
@@ -57,10 +70,8 @@ tiến độ; với đề thì giữ lịch sử làm bài. Bỏ dòng đó và 
 
 ## Đưa lên
 1. PR với `content-data/` (gồm `content.lock`); CI kiểm lại toàn bộ.
-2. Merge, rồi trên máy chủ:
-   ```bash
-   docker compose -f deploy/docker-compose.yml run --rm content --ops=import --dir=/content-data
-   ```
+2. Merge. Server tự deploy và nạp nội dung trong khoảng 10 phút (docs/VAN-HANH.md mục 2). Chưa bật tự deploy thì
+   chạy `deploy/deploy.sh` trên máy chủ.
 3. App tự tải khi được mở lại (nhiều nhất 5 phút một lần), **không cần phát hành APK**.
 4. Trước khi phát hành APK: ở repo app chạy `tools/sync-content.ps1 -Server <đường dẫn repo này>` để bản cài mới có sẵn
    nội dung.

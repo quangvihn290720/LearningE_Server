@@ -1,5 +1,6 @@
 package com.learninge.server.allinone;
 
+import com.learninge.server.admin.AdminApplication;
 import com.learninge.server.auth.AuthApplication;
 import com.learninge.server.common.ops.ServiceLauncher;
 import com.learninge.server.content.ContentApplication;
@@ -29,8 +30,15 @@ public final class AllInOne implements AutoCloseable {
     static final List<String> ALL =
             List.of("insight", "gamification", "content", "sync", "auth", "edge");
 
+    /**
+     * Trang admin nội dung (HTTP, không gRPC); chỉ chạy khi có token GitHub, sau mọi dịch vụ khác.
+     */
+    static final String ADMIN = "admin";
+
     private static final Map<String, Class<?>> APPLICATIONS =
             Map.of(
+                    ADMIN,
+                    AdminApplication.class,
                     "edge",
                     EdgeApplication.class,
                     "auth",
@@ -75,6 +83,10 @@ public final class AllInOne implements AutoCloseable {
                 if (services.contains(service)) {
                     running.startOne(service, randomPorts, shared);
                 }
+            }
+            if (services.contains(ADMIN)) {
+                running.contexts.put(ADMIN, ServiceLauncher.start(application(ADMIN), ADMIN, builder -> {
+                }, shared.toArray(String[]::new)));
             }
             return running;
         } catch (RuntimeException e) {
@@ -151,7 +163,8 @@ public final class AllInOne implements AutoCloseable {
     public Map<String, Integer> ports() {
         Map<String, Integer> ports = new LinkedHashMap<>();
         contexts.forEach(
-                (name, context) -> ports.put(name, context.getBean(GrpcServerLifecycle.class).getPort()));
+                (name, context) -> context.getBeanProvider(GrpcServerLifecycle.class)
+                        .ifAvailable(grpc -> ports.put(name, grpc.getPort())));
         return ports;
     }
 

@@ -1,0 +1,17 @@
+spring:
+  grpc:
+    server:
+      enabled: false
+
+server:
+  address: ${ADMIN_LISTEN_HOST:127.0.0.1}
+  port: ${ADMIN_PORT:8090}
+
+learninge:
+  admin:
+    repo: ${LEARNINGE_ADMIN_REPO:quangvihn290720/LearningE_Server}
+    github-token: ${LEARNINGE_ADMIN_GITHUB_TOKEN:}
+    github-api: ${LEARNINGE_ADMIN_GITHUB_API:https://api.github.com}
+    proxy-token: ${LEARNINGE_ADMIN_PROXY_TOKEN:}
+    base-branch: main
+    branch: content/admin

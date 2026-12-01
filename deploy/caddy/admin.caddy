@@ -1,0 +1,18 @@
+# Trang admin nội dung: mỗi dev một tài khoản trong deploy/admin-users (deploy/admin-user.sh thêm).
+{$ADMIN_DOMAIN} {
+	{$CADDY_TLS}
+	basic_auth {
+		import /etc/caddy/admin-users
+	}
+	header {
+		Content-Security-Policy "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		-Server
+	}
+	# Ghi đè header người dùng tự gửi: admin chỉ tin tên do Caddy đặt và khóa chỉ Caddy biết.
+	reverse_proxy edge:8090 {
+		header_up X-Admin-User {http.auth.user.id}
+		header_up X-Admin-Proxy-Token {$LEARNINGE_ADMIN_PROXY_TOKEN}
+	}
+}

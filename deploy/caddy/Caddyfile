@@ -15,3 +15,6 @@
 		}
 	}
 }
+
+# Trang admin nội dung, chỉ có khi bật docker-compose.admin.yml (deploy/enable-admin.sh).
+import /etc/caddy/sites/*.caddy

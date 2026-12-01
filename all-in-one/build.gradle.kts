@@ -2,7 +2,7 @@ plugins { alias(libs.plugins.spring.boot) }
 
 dependencies {
     implementation(project(":common"))
-    listOf("edge", "auth", "sync", "content", "gamification", "insight").forEach {
+    listOf("edge", "auth", "sync", "content", "gamification", "insight", "admin").forEach {
         implementation(project(":$it"))
     }
     testImplementation(testFixtures(project(":common")))

@@ -7,6 +7,7 @@ out/
 # secrets and data never leave the machine
 .env
 deploy/.env
+deploy/admin-users
 *.db
 *.db-wal
 *.db-shm
