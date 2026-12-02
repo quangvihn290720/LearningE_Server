@@ -8,6 +8,7 @@ import com.learninge.server.content.edit.ContentEditor;
 import com.learninge.server.content.tool.DeckCsv;
 
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -19,6 +20,7 @@ import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -50,9 +52,128 @@ public class AdminController {
                     .build();
 
     private final ContentWorkspace workspace;
+    private final AdminAuth auth;
+    private final GitHubClient github;
+    private final AdminProperties properties;
 
-    public AdminController(ContentWorkspace workspace) {
+    public AdminController(ContentWorkspace workspace, AdminAuth auth, GitHubClient github,
+                           AdminProperties properties) {
         this.workspace = workspace;
+        this.auth = auth;
+        this.github = github;
+        this.properties = properties;
+    }
+
+    record LoginRequest(String user, String password) {
+    }
+
+    @PostMapping(path = "/login", consumes = MediaType.APPLICATION_JSON_VALUE)
+    Mono<ResponseEntity<String>> login(@RequestBody String json, ServerWebExchange exchange) {
+        String ip = AdminGuard.clientIp(exchange.getRequest());
+        return call(() -> {
+            LoginRequest request = JSON.readValue(json, LoginRequest.class);
+            AdminAuth.Login login = auth.login(request.user(), request.password(), ip);
+            if (login.retryAfterSeconds() > 0) {
+                return error(HttpStatus.TOO_MANY_REQUESTS,
+                        List.of("Sai quá nhiều lần, thử lại sau " + login.retryAfterSeconds() + " giây"));
+            }
+            if (login.cookie().isEmpty()) {
+                log.info("admin_login_failed ip={}", ip);
+                return error(HttpStatus.UNAUTHORIZED, List.of("Sai tên hoặc mật khẩu"));
+            }
+            log.info("admin_login user={} ip={}", request.user().strip(), ip);
+            return ResponseEntity.ok()
+                    .header(HttpHeaders.SET_COOKIE, cookie(login.cookie().get(), AdminAuth.SESSION).toString())
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body("{}");
+        });
+    }
+
+    @PostMapping("/logout")
+    Mono<ResponseEntity<String>> logout() {
+        return Mono.just(ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE, cookie("", Duration.ZERO).toString())
+                .contentType(MediaType.APPLICATION_JSON)
+                .body("{}"));
+    }
+
+    /**
+     * Cookie chỉ đi qua HTTPS, JavaScript không đọc được, không gửi kèm khi trang khác gọi tới.
+     */
+    private static ResponseCookie cookie(String value, Duration age) {
+        return ResponseCookie.from(AdminGuard.COOKIE, value)
+                .httpOnly(true).secure(true).sameSite("Strict").path("/").maxAge(age).build();
+    }
+
+    /**
+     * Ba bước: thay đổi đang chờ trong PR (và CI của nó), lần đưa lên gần nhất, và server đã chạy bản đó chưa.
+     */
+    @GetMapping("/status")
+    Mono<ResponseEntity<String>> status() {
+        return call(() -> {
+            Map<String, Object> body = new LinkedHashMap<>();
+            body.put("pending", github.openPull(properties.branch()).map(pull -> {
+                Map<String, Object> pr = new LinkedHashMap<>();
+                pr.put("number", pull.number());
+                pr.put("url", pull.htmlUrl());
+                pr.put("checks", github.checks(pull.head().sha()));
+                pr.put("mergeable", pull.mergeable());
+                return pr;
+            }).orElse(null));
+            body.put("published", github.lastMergedPull(properties.branch()).map(pull -> {
+                Map<String, Object> merged = new LinkedHashMap<>();
+                merged.put("number", pull.number());
+                merged.put("url", pull.htmlUrl());
+                merged.put("merged_at", pull.mergedAt());
+                merged.put("live", properties.revision().isEmpty() ? null
+                        : github.contains(properties.revision(), pull.mergeCommitSha()));
+                return merged;
+            }).orElse(null));
+            return ok(body);
+        });
+    }
+
+    /**
+     * Đưa lên app: gộp PR khi CI đã xanh. Server tự deploy bản mới trong khoảng 10 phút.
+     */
+    @PostMapping("/publish")
+    Mono<ResponseEntity<String>> publish(ServerWebExchange exchange) {
+        String user = exchange.getAttribute(AdminGuard.USER_ATTRIBUTE);
+        return call(() -> {
+            GitHubClient.PullDetail pull = github.openPull(properties.branch()).orElse(null);
+            if (pull == null) {
+                return error(HttpStatus.CONFLICT, List.of("Không có thay đổi nào đang chờ đưa lên"));
+            }
+            String checks = github.checks(pull.head().sha());
+            if (!checks.equals("success")) {
+                Map<String, Object> body = new LinkedHashMap<>();
+                body.put("checks", checks);
+                body.put("errors", List.of(checks.equals("failure")
+                        ? "CI báo lỗi, chưa đưa lên được. Xem PR #" + pull.number()
+                        : "CI đang kiểm, đợi một chút"));
+                return ResponseEntity.status(HttpStatus.CONFLICT).contentType(MediaType.APPLICATION_JSON)
+                        .body(JSON.writeValueAsString(body));
+            }
+            if (Boolean.FALSE.equals(pull.mergeable())) {
+                return error(HttpStatus.CONFLICT, List.of("PR #" + pull.number() + " đang xung đột với main, cần sửa trên GitHub"));
+            }
+            String sha = github.merge(pull.number(), pull.head().sha(),
+                    "content: đưa lên từ trang admin (#" + pull.number() + ")", properties.branch());
+            log.info("admin_publish user={} pr={} sha={}", user, pull.number(), sha);
+            return ok(Map.of("merge_sha", sha, "number", pull.number()));
+        });
+    }
+
+    /**
+     * Mọi từ của mọi bộ, gọn, để tìm ngay trên trang.
+     */
+    @GetMapping("/index")
+    Mono<ResponseEntity<String>> index() {
+        return call(() -> ok(Map.of("decks", workspace.load().bundle().decks().stream().map(d -> Map.of(
+                "code", d.deck().code(),
+                "name", d.deck().name(),
+                "words", d.words().stream().map(w -> List.of(w.uid(), w.term(),
+                        w.meaning() == null ? "" : w.meaning())).toList())).toList())));
     }
 
     /**

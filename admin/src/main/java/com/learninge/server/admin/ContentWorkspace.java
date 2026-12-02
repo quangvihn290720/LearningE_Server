@@ -28,6 +28,13 @@ public class ContentWorkspace {
 
     private final GitHubClient github;
     private final AdminProperties properties;
+    /**
+     * Nội dung ở một commit không bao giờ đổi, nên giữ lại bản đọc gần nhất.
+     */
+    private volatile Parsed last;
+
+    private record Parsed(String sha, ContentBundle bundle, ContentLock lock) {
+    }
 
     public ContentWorkspace(GitHubClient github, AdminProperties properties) {
         this.github = github;
@@ -68,8 +75,13 @@ public class ContentWorkspace {
                 : github.branchHead(properties.baseBranch())
                         .orElseThrow(() -> new GitHubClient.GitHubException(404, "Không có nhánh "
                                 + properties.baseBranch()));
-        Map<String, String> files = github.files(sha, DIRECTORY);
-        return new View(sha, pull.isPresent(), pull, parse(files), ContentLock.parse(files.getOrDefault(LOCK, "")));
+        Parsed parsed = last;
+        if (parsed == null || !parsed.sha().equals(sha)) {
+            Map<String, String> files = github.files(sha, DIRECTORY);
+            parsed = new Parsed(sha, parse(files), ContentLock.parse(files.getOrDefault(LOCK, "")));
+            last = parsed;
+        }
+        return new View(sha, pull.isPresent(), pull, parsed.bundle(), parsed.lock());
     }
 
     /**

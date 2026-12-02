@@ -13,5 +13,7 @@ learninge:
     github-token: ${LEARNINGE_ADMIN_GITHUB_TOKEN:}
     github-api: ${LEARNINGE_ADMIN_GITHUB_API:https://api.github.com}
     proxy-token: ${LEARNINGE_ADMIN_PROXY_TOKEN:}
+    users-file: ${LEARNINGE_ADMIN_USERS_FILE:/etc/learninge/admin-users}
+    revision: ${LEARNINGE_REVISION:}
     base-branch: main
     branch: content/admin

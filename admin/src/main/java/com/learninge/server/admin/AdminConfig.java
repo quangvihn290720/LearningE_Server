@@ -1,5 +1,8 @@
 package com.learninge.server.admin;
 
+import java.nio.file.Path;
+import java.time.Clock;
+
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -22,12 +25,18 @@ public class AdminConfig {
     }
 
     @Bean
-    AdminGuard adminGuard(AdminProperties properties) {
-        return new AdminGuard(properties.proxyToken());
+    AdminAuth adminAuth(AdminProperties properties) {
+        return new AdminAuth(Path.of(properties.usersFile()), properties.proxyToken(), Clock.systemUTC());
     }
 
     @Bean
-    AdminController adminController(ContentWorkspace workspace) {
-        return new AdminController(workspace);
+    AdminGuard adminGuard(AdminProperties properties, AdminAuth auth) {
+        return new AdminGuard(properties.proxyToken(), auth);
+    }
+
+    @Bean
+    AdminController adminController(ContentWorkspace workspace, AdminAuth auth, GitHubClient github,
+                                    AdminProperties properties) {
+        return new AdminController(workspace, auth, github, properties);
     }
 }

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Đăng nhập · LearningE</title>
+  <link rel="stylesheet" href="app.css">
+</head>
+<body class="login-page">
+<main class="login">
+  <section class="login-side">
+    <div class="brand-row"><span class="wordmark">LearningE</span><span class="muted">Nội dung học</span></div>
+    <form id="login" class="login-form" novalidate>
+      <h1>Sửa bộ từ của LearningE</h1>
+      <p class="muted">Thêm, sửa, xóa từ rồi đưa lên app. Tài khoản do người quản trị server cấp.</p>
+      <label>Tên đăng nhập<input id="user" name="user" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+      <label>Mật khẩu<input id="password" name="password" type="password" autocomplete="current-password" required></label>
+      <p id="error" class="login-error" role="alert" hidden></p>
+      <button class="primary wide" type="submit">Đăng nhập</button>
+    </form>
+    <p class="login-foot muted">Mỗi lần lưu là một commit trên GitHub, mang tên người sửa</p>
+  </section>
+  <!-- Một mục từ thật trong bộ T05, có dấu sửa ở lề như khi sửa trong trang -->
+  <section class="specimen" aria-hidden="true">
+    <div class="entry-sheet">
+      <div class="entry-meta"><span>T05 · Đồ ăn &amp; thức uống</span><span>v2</span></div>
+      <div class="entry">
+        <span class="entry-mark"></span>
+        <div>
+          <div class="entry-term">egg <span class="entry-reading">/eg/</span></div>
+          <div class="entry-pos">danh từ</div>
+        </div>
+      </div>
+      <div class="entry edited">
+        <span class="entry-mark">~</span>
+        <div class="entry-line"><del>trứng</del> quả trứng</div>
+      </div>
+      <div class="entry">
+        <span class="entry-mark"></span>
+        <div class="entry-example">She boils two eggs for breakfast.<span>Cô ấy luộc hai quả trứng cho bữa sáng.</span></div>
+      </div>
+      <div class="entry added">
+        <span class="entry-mark">+</span>
+        <div class="entry-line">T05-0021 <strong>zeppelin</strong> · khí cầu</div>
+      </div>
+      <div class="entry deleted">
+        <span class="entry-mark">−</span>
+        <div class="entry-line"><del>T05-0004 meat · thịt</del></div>
+      </div>
+      <div class="entry-foot"><span>+1</span><span>~1</span><span>−1</span><span class="muted">chờ đưa lên app</span></div>
+    </div>
+  </section>
+</main>
+<script src="login.js"></script>
+</body>
+</html>

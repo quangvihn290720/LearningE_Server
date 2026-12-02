@@ -164,13 +164,110 @@ public class GitHubClient {
                 Pull.class).htmlUrl();
     }
 
+    record PullDetail(int number, String htmlUrl, Boolean mergeable, String mergeableState, Head head,
+                      String mergedAt, String mergeCommitSha) {
+    }
+
+    record Head(String sha) {
+    }
+
+    record CheckRuns(int totalCount, List<CheckRun> checkRuns) {
+    }
+
+    record CheckRun(String name, String status, String conclusion) {
+    }
+
+    record MergeResult(boolean merged, String sha, String message) {
+    }
+
+    record Compare(String status) {
+    }
+
+    /**
+     * PR đang mở từ {@code branch}, đủ chi tiết để biết merge được chưa.
+     */
+    public Optional<PullDetail> openPull(String branch) {
+        Optional<Integer> number = pullNumbers(branch, "open").stream().findFirst();
+        return number.map(n -> read(check(send("GET", "/pulls/" + n, null)), PullDetail.class));
+    }
+
+    /**
+     * PR đã merge gần nhất từ {@code branch}, nếu có.
+     */
+    public Optional<PullDetail> lastMergedPull(String branch) {
+        String owner = repo.substring(0, repo.indexOf('/'));
+        String head = URLEncoder.encode(owner + ":" + branch, StandardCharsets.UTF_8);
+        PullDetail[] pulls = read(check(send("GET",
+                "/pulls?state=closed&sort=updated&direction=desc&per_page=10&head=" + head, null)), PullDetail[].class);
+        return java.util.Arrays.stream(pulls).filter(p -> p.mergedAt() != null).findFirst();
+    }
+
+    private List<Integer> pullNumbers(String branch, String state) {
+        String owner = repo.substring(0, repo.indexOf('/'));
+        String head = URLEncoder.encode(owner + ":" + branch, StandardCharsets.UTF_8);
+        Pull[] pulls = read(check(send("GET", "/pulls?state=" + state + "&head=" + head, null)), Pull[].class);
+        return java.util.Arrays.stream(pulls).map(Pull::number).toList();
+    }
+
+    /**
+     * Kết quả CI của một commit: {@code pending}, {@code success} hoặc {@code failure}; {@code none} khi CI chưa bắt
+     * đầu. Repo công khai nên đọc được cả khi token không có quyền Checks.
+     */
+    public String checks(String sha) {
+        HttpResponse<String> response = send("GET", "/commits/" + sha + "/check-runs?per_page=100", null);
+        if (response.statusCode() == 403 || response.statusCode() == 404) {
+            response = send("GET", "/commits/" + sha + "/check-runs?per_page=100", null, false);
+        }
+        CheckRuns runs = read(check(response), CheckRuns.class);
+        if (runs.checkRuns() == null || runs.checkRuns().isEmpty()) {
+            return "none";
+        }
+        boolean pending = false;
+        for (CheckRun run : runs.checkRuns()) {
+            if (!"completed".equals(run.status())) {
+                pending = true;
+            } else if (!java.util.Set.of("success", "skipped", "neutral").contains(run.conclusion())) {
+                return "failure";
+            }
+        }
+        return pending ? "pending" : "success";
+    }
+
+    /**
+     * Gộp PR (squash) nếu đầu nhánh vẫn là {@code sha}, rồi xóa nhánh để lần lưu sau bắt đầu lại từ nhánh chính.
+     */
+    public String merge(int number, String sha, String title, String branch) {
+        HttpResponse<String> response = send("PUT", "/pulls/" + number + "/merge",
+                Map.of("merge_method", "squash", "sha", sha, "commit_title", title));
+        MergeResult result = read(check(response), MergeResult.class);
+        if (!result.merged()) {
+            throw new GitHubException(409, "GitHub không gộp được: " + result.message());
+        }
+        send("DELETE", "/git/refs/heads/" + branch, null);
+        return result.sha();
+    }
+
+    /**
+     * {@code commit} đã nằm trong {@code revision} chưa.
+     */
+    public boolean contains(String revision, String commit) {
+        Compare compare = read(check(send("GET", "/compare/" + commit + "..." + revision, null)), Compare.class);
+        return "identical".equals(compare.status()) || "ahead".equals(compare.status());
+    }
+
     private HttpResponse<String> send(String method, String path, Object body) {
+        return send(method, path, body, true);
+    }
+
+    private HttpResponse<String> send(String method, String path, Object body, boolean authenticated) {
         HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(api + "/repos/" + repo + path))
                 .timeout(TIMEOUT)
                 .header("Accept", "application/vnd.github+json")
                 .header("X-GitHub-Api-Version", "2022-11-28")
-                .header("User-Agent", "learninge-admin")
-                .header("Authorization", "Bearer " + token);
+                .header("User-Agent", "learninge-admin");
+        if (authenticated) {
+            request.header("Authorization", "Bearer " + token);
+        }
         if (body == null) {
             request.method(method, HttpRequest.BodyPublishers.noBody());
         } else {

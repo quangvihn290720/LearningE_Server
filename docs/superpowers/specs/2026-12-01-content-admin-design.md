@@ -36,9 +36,11 @@ một trang web chạy ở server.
 - **GitHub:** đọc `content-data/` từ nhánh `content/admin` nếu đang có, không thì từ `main`. Lưu = một commit vào
   `content/admin` (tạo từ `main` nếu chưa có) và mở PR nếu chưa mở. Mọi lần lưu dồn vào **một PR** nên không xung đột
   `content.lock`. Lưu kèm mã commit đã đọc; nhánh đã đổi thì trả 409 "tải lại".
-- **Đăng nhập:** Caddy `basic_auth` trên `admin.<tên miền>`, mỗi dev một tài khoản (tệp `deploy/admin-users`, mật khẩu
-  băm bcrypt). Caddy gửi tên người dùng và một khóa riêng (`LEARNINGE_ADMIN_PROXY_TOKEN`) tới admin; thiếu khóa thì từ
-  chối. Yêu cầu ghi phải có header `X-Requested-With`, chặn trang khác gửi thay.
+- **Đăng nhập (đổi 02/12):** trang đăng nhập riêng thay hộp thoại `basic_auth` của Caddy. Tài khoản vẫn trong
+  `deploy/admin-users` (bcrypt), trang admin tự kiểm bằng `spring-security-crypto`; phiên là cookie ký HMAC 7 ngày,
+  gắn với băm mật khẩu nên đổi mật khẩu là hết phiên; 5 lần sai mỗi phút mỗi IP. Caddy vẫn gửi khóa riêng
+  (`LEARNINGE_ADMIN_PROXY_TOKEN`); yêu cầu ghi phải có `X-Requested-With`.
+- **Đưa lên app (đổi 02/12, Vinh chọn):** nút merge PR khi CI xanh, không cần duyệt; merge xong xóa nhánh `content/admin`.
 - **Token GitHub:** fine-grained, chỉ repo này, quyền Contents + Pull requests (đọc/ghi). Chỉ nằm trong `deploy/.env`.
 - **Giao diện:** HTML + JS thuần trong `admin/src/main/resources/static`, không build front-end. Rà theo
   [unslop](https://github.com/heydamir/unslop) (Damir Sokolovsky, CC BY 4.0):

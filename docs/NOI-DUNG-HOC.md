@@ -21,13 +21,17 @@ Quên luật nào thì lệnh `lock`, CI hoặc lệnh nạp sẽ báo lỗi và
 
 ### Trang admin (dễ nhất)
 Mở `https://admin.<tên miền>`, đăng nhập bằng tài khoản dev của mình.
-- Danh sách bộ → bấm một bộ: sửa ô trực tiếp, **+ Thêm từ**, **Xóa** (bấm lại để hoàn tác), sửa thông tin bộ, tích
-  **Ẩn bộ này**. Dòng xanh là thêm, vàng là sửa, đỏ là xóa.
-- **Nhập CSV…**: thay danh sách từ bằng tệp CSV, xem các dòng tô màu trước rồi mới lưu. **Xuất CSV** để sửa bằng Excel.
-- **+ Bộ mới** để tạo bộ.
-- **Lưu và mở PR**: trang tự cấp uid, tăng version, ghi `content.lock`, kiểm lỗi như CI rồi commit vào nhánh
-  `content/admin` và mở PR. Lưu tiếp thì dồn vào cùng PR. Một người merge, khoảng 10 phút sau app có nội dung mới.
-- Báo "vừa được người khác lưu": tải lại trang rồi sửa tiếp.
+- Ô tìm (phím `/`) tìm cả tên bộ lẫn từ và nghĩa trong mọi bộ, không cần gõ dấu.
+- Bấm một bộ, rồi bấm một dòng: khung sửa mở bên phải. ↑↓ sang từ khác, Esc đóng. **Thêm từ**, **Xóa từ**
+  (bấm lại để hoàn tác). Dấu ở lề trái: `+` thêm, `~` sửa, `−` xóa. Thông tin bộ nằm trong mục gấp ở đầu trang.
+- Sửa dở nhiều bộ cùng lúc được; thanh bên đánh dấu bộ còn thay đổi chưa lưu.
+- **CSV**: tải CSV của bộ hoặc tệp mẫu, sửa bằng Excel, chọn tệp, xem từng ô đổi, rồi **Áp dụng vào bảng**.
+- **Bộ mới** ở thanh bên để tạo bộ.
+- Thanh trạng thái dưới tên bộ cho biết đang ở đâu: chưa lưu → đã lưu, chờ đưa lên → lên app.
+  - **Lưu**: kiểm như CI, cấp uid, tăng version, commit vào nhánh `content/admin`. Mọi lần lưu dồn vào một PR.
+  - **Đưa lên app**: merge PR khi CI xanh (khoảng 3 phút). Bấm lúc CI còn chạy thì trang tự đưa lên khi CI xong.
+  - Khoảng 10 phút sau server tự cập nhật và nạp nội dung; app nhận khi được mở lại.
+- Báo "có người vừa lưu trước bạn": tải lại bộ đó rồi sửa tiếp.
 - Đề thi chưa sửa được ở trang này.
 
 Cách bật trang: docs/VAN-HANH.md mục 8.

@@ -191,9 +191,15 @@ cd /opt/LearningE_Server/deploy
 ./admin-user.sh tuan                     # mỗi dev một tài khoản; --remove để bỏ
 ```
 
-- Đăng nhập do Caddy kiểm (mật khẩu băm bcrypt trong `deploy/admin-users`, không lên Git). Caddy gửi kèm tên người
-  dùng và khóa `LEARNINGE_ADMIN_PROXY_TOKEN`; gọi thẳng cổng 8090 mà thiếu khóa thì bị từ chối.
+- Đăng nhập ở trang `/login.html` của chính trang admin. Mật khẩu băm bcrypt trong `deploy/admin-users` (không lên
+  Git, quyền 644 để trang đọc được). Thêm, đổi, bỏ người có tác dụng ngay, không cần khởi động lại; đổi mật khẩu thì
+  phiên cũ của người đó hết hiệu lực.
+- Phiên là cookie ký số 7 ngày (HTTPS, JavaScript không đọc được, không gửi kèm khi trang khác gọi tới). Sai mật
+  khẩu 5 lần trong một phút thì IP đó phải chờ.
+- Caddy gửi kèm khóa `LEARNINGE_ADMIN_PROXY_TOKEN`; gọi thẳng cổng 8090 mà thiếu khóa thì bị từ chối. Đổi khóa này là
+  đăng xuất mọi người.
+- **Đưa lên app** merge PR của trang admin khi CI xanh, **không cần ai duyệt**; muốn duyệt thì merge tay trên GitHub.
 - Token GitHub chỉ nằm trong `deploy/.env`. Lộ token: thu hồi trên GitHub, tạo token mới, sửa dòng
   `LEARNINGE_ADMIN_GITHUB_TOKEN` rồi `docker compose up -d`.
-- Lỗi khi lưu: `docker compose logs edge | grep admin_`.
+- Ai đăng nhập, lưu, đưa lên lúc nào: `docker compose logs edge | grep admin_`.
 - Tắt trang: bỏ `:docker-compose.admin.yml` khỏi `COMPOSE_FILE` trong `deploy/.env`, rồi `docker compose up -d --remove-orphans`.

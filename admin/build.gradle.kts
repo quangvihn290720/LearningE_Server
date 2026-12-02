@@ -5,6 +5,7 @@ dependencies {
     implementation(project(":content"))
     implementation(libs.spring.boot.starter.webflux)
     implementation(libs.jackson.databind)
+    implementation(libs.spring.security.crypto)    // chỉ để kiểm mật khẩu bcrypt trong admin-users
 
     testImplementation(libs.spring.boot.starter.test)
 }
