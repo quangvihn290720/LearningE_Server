@@ -17,7 +17,8 @@ không ai cập nhật). Phụ trách ghi theo kế hoạch.
 | **Còn phải làm** (một phần + xác nhận + chưa) | **16** / 74 |
 | Đã hủy theo thay đổi phạm vi (không tính) | 18 |
 
-Thêm **10 việc phát sinh** ngoài kế hoạch (mục cuối), trong đó **2 việc chặn** cần xử lý trước.
+Thêm **10 việc phát sinh** ngoài kế hoạch (1 đã xong), trong đó **2 việc chặn** cần xử lý trước, và **6 việc mở rộng
+thông báo** cho nhóm dev (N-01..N-06, Vinh).
 
 ## ⛔ Chặn: sửa trước
 
@@ -83,7 +84,7 @@ Nội dung (T-013, T-096, T-099, T-010) nay thêm được trên trang admin `ad
 | `proto.lock` ở app: commit `fb13c23` cho bỏ qua khi thiếu tệp, mất lớp kiểm proto khớp server | ⬜ nên trả lại như cũ | Tuấn |
 | Cột trạng thái trong `PROJECT-PLAN.md` | ⬜ mỗi người cập nhật task của mình theo tệp này | cả nhóm |
 | `docs/audit/feature-gap.md` ghi "Dark Mode hoàn thành", trái quyết định C2 (chỉ chế độ sáng) | ⬜ sửa lại tài liệu | Tuấn |
-| Cảnh báo tự động: cron `check.sh` mỗi 10 phút đã chạy | 🟡 thiếu `ALERT_WEBHOOK_URL` (Discord) trong `deploy/.env` | Vinh |
+| Cảnh báo tự động: cron `check.sh` mỗi 10 phút + webhook Discord trong `deploy/.env` (03/12) | ✅ | Vinh |
 | Thử nút "Đưa lên app" với GitHub thật | ⬜ | Vinh |
 | Job *Dependency check* của server đỏ: thiếu secret `NVD_API_KEY` | ⬜ | Vinh |
 | Diễn tập khôi phục sao lưu trên VPS (docs/VAN-HANH.md mục 4) | ⬜ | Vinh |
@@ -91,6 +92,35 @@ Nội dung (T-013, T-096, T-099, T-010) nay thêm được trên trang admin `ad
 
 **Đã quyết không làm:** chép bản sao lưu từ VPS về máy cá nhân. Rủi ro: xóa nhầm VM là mất cả dữ liệu lẫn 14 bản sao
 lưu nằm trên chính VM.
+
+## Thông báo cho nhóm dev (mở rộng cảnh báo, Vinh)
+
+Hiện có, chung một webhook: `check.sh` báo khi container hỏng, log có ERROR, thiếu sao lưu, đầy đĩa (chỉ gửi khi tình
+trạng **đổi**); `auto-deploy.sh` báo khi lên bản mới hoặc deploy lỗi.
+
+Nguồn cho phần mở rộng đã có sẵn: dịch vụ insight nhận mọi sự kiện qua outbox và đếm theo ngày `new_users`, `dau`,
+`login_failed`, `locks`, `xp_total`, `cards_reviewed`, `quiz_count`, `exam_count`. Chỉ cần thêm phần **gửi đi**.
+
+| Task | Việc | Ưu tiên | Ước lượng | Trạng thái |
+|---|---|---|---|---|
+| N-01 | `check.sh` kiểm thêm: RAM + swap còn ít, chứng chỉ TLS còn < 14 ngày, hàng đợi outbox dồn | Cao (máy 1 GB) | 1 giờ, chỉ shell | ⬜ |
+| N-02 | Báo bảo mật ngay: tài khoản bị khóa (`auth.locked`), sai mật khẩu dồn dập (> 20 lần/10 phút cả hệ thống), đăng nhập trang admin sai nhiều | Cao | 3–4 giờ | ⬜ |
+| N-03 | Bản tin 08:00 mỗi ngày: tài khoản mới, tài khoản xóa, người học hoạt động, thẻ đã ôn, quiz, XP, số lỗi. Lệnh `--ops=digest` dùng lại `AnalyticsStore`, cron gửi | Cao | 2–3 giờ | ⬜ |
+| N-04 | Tài khoản mới gần thời gian thực, **gộp**: "+3 tài khoản mới trong 30 phút (hôm nay: 12)". Chỉ bật khi UAT, demo (`NOTIFY_SIGNUPS=on`) | Trung bình | 2 giờ | ⬜ |
+| N-05 | Nội dung: "Đưa lên app" xong hay lỗi, server lên `content_version` mới | Trung bình | 1–2 giờ | ⬜ |
+| N-06 | Tách 2 kênh: `ALERT_WEBHOOK_URL` (lỗi, bảo mật: phải xử lý) và `NOTIFY_WEBHOOK_URL` (bản tin, đăng ký, nội dung: để xem). Thiếu cái sau thì dùng cái trước | Làm cùng N-03 | 30 phút | ⬜ |
+
+Luật chung:
+
+- **Không gửi dữ liệu người dùng**: không email, nickname, tên hiển thị, IP. Chỉ số đếm (sự kiện vốn chỉ mang HMAC).
+- **Gộp, không lặp**: tối đa 1 tin mỗi loại trong 10 phút; điều kiện còn nguyên thì không gửi lại.
+- Webhook gửi lỗi thì ghi log và bỏ qua, không làm hỏng đăng ký, đăng nhập.
+
+Không làm:
+
+- Báo từng lần đăng ký, đăng nhập, đồng bộ, cộng XP: thành spam, kênh bị tắt tiếng và lỡ cảnh báo thật.
+- Thông báo đẩy tới điện thoại người học (nhắc học, xếp hạng): là tính năng của app, cần Firebase, ngoài phạm vi
+  server; app đã nhắc học bằng báo thức cục bộ (T-052).
 
 ## Cách cập nhật tệp này
 
