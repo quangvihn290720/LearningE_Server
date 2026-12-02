@@ -135,6 +135,10 @@ Diễn tập ít nhất một lần trước buổi chấm, trên một bản sa
 
 Có `ALERT_WEBHOOK_URL` (Discord, Slack) thì gửi một tin khi tình trạng đổi. Không gửi dữ liệu người dùng.
 
+**MongoDB "unhealthy"** (thường do máy 1 GB thiếu RAM làm `mongosh` kiểm chậm): API, đăng nhập, đồng bộ và trang
+admin vẫn chạy; nội dung và bảng xếp hạng có thể báo tạm thời không dùng được. Xử lý: `cd deploy && docker compose
+restart mongo`. Lặp lại thường xuyên thì nâng máy lên 4 GB (`B2als_v2`).
+
 | Muốn xem | Lệnh |
 |---|---|
 | Số liệu ngày, độ trễ và lỗi từng RPC (trang HTML) | `$C run --rm -T insight --ops=report --days=30 > report.html` |

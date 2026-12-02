@@ -24,6 +24,20 @@ ops() {
 }
 
 # 415 qua HTTP/2 là trả lời của gRPC khi gọi bằng HTTP thường: TLS, Caddy và edge đều thông.
+# Chờ một dịch vụ báo khỏe; dừng sớm nếu container đã thoát.
+healthy() {
+  local service=$1 deadline=$((SECONDS + $2)) health
+  while [ "$SECONDS" -lt "$deadline" ]; do
+    health=$(docker compose ps -a --format '{{.State}}/{{.Health}}' "$service")
+    case "$health" in
+      running/healthy) return 0 ;;
+      exited/*|dead/*) return 1 ;;
+    esac
+    sleep 3
+  done
+  return 1
+}
+
 answers() {
   local extra=() got
   [ -z "${DEPLOY_CURL_OPTS:-}" ] || read -ra extra <<< "$DEPLOY_CURL_OPTS"
@@ -64,7 +78,8 @@ main() {
   echo "== Chạy"
   git checkout -q --detach "$commit"
   sed -i "s/^LEARNINGE_TAG=.*/LEARNINGE_TAG=$commit/" .env
-  if ! docker compose up -d --no-build --remove-orphans --wait --wait-timeout 300; then
+  # Không dùng --wait: nó cũng đòi MongoDB "khỏe", mà MongoDB chậm (máy 1 GB) không được làm hỏng một lần deploy.
+  if ! docker compose up -d --no-build --remove-orphans || ! healthy edge 300; then
     docker compose ps -a
     docker compose logs --tail 60 edge
     fail "bản mới không lên. Quay lại: deploy/deploy.sh $previous. Nếu bản mới đã đổi lược đồ SQLite: docs/VAN-HANH.md mục 2"
