@@ -1,0 +1,97 @@
+# Trạng thái task LearningE
+
+Rà ngày **03/12/2026**, đối chiếu với **code thật**, không theo cột trạng thái trong `PROJECT-PLAN.md` (cột đó gần như
+không ai cập nhật). Phụ trách ghi theo kế hoạch.
+
+- App: `at1308033-sketch/LearningE_app`, `main` ở `fb13c23`.
+- Server: repo này, `main` ở `9745335`. VPS `api.vinhlinh-story.live` đang chạy đúng bản này.
+
+## Tóm tắt
+
+| | Số task |
+|---|---|
+| ✅ Xong | 58 |
+| 🟡 Làm một phần | 6 |
+| ❔ Cần người phụ trách xác nhận | 3 |
+| ⬜ Chưa làm | 7 |
+| **Còn phải làm** (một phần + xác nhận + chưa) | **16** / 74 |
+| Đã hủy theo thay đổi phạm vi (không tính) | 18 |
+
+Thêm **10 việc phát sinh** ngoài kế hoạch (mục cuối), trong đó **2 việc chặn** cần xử lý trước.
+
+## ⛔ Chặn: sửa trước
+
+| Việc | Vì sao | Phụ trách |
+|---|---|---|
+| CI của app trên `main` đỏ từ `fb13c23` | Commit "build: downgrade SDK" bắt bản debug ký bằng `debug.keystore` ở thư mục gốc; tệp này không có trong repo (và không được commit), nên CI và mọi máy clone mới đều build hỏng | Tuấn (tác giả commit) |
+| Bộ T01 lệch giữa app và server | App seed T01 v2 có 20 từ; server `content-data` T01 v1 vẫn là 12 từ mẫu. Seed phải là bản chép từ server: sửa T01 trên trang admin (dán 20 từ, đổi `source`) rồi chạy lại `tools/sync-content.ps1` ở app | Lực (T-010) |
+
+## 🟡 Làm một phần
+
+| Task | Còn thiếu | Phụ trách |
+|---|---|---|
+| T-001 | Bảo vệ nhánh `main` (cả hai repo đều chưa) | Tuấn |
+| T-008 | `QuizGenerator`, `AnswerChecker` chưa tách thành luật trong `domain.rules` có unit test; logic nằm trong `QuizViewModel` | Lực |
+| T-010 | T01 chỉ đúng ở app, server còn bản mẫu (xem mục Chặn) | Lực |
+| T-040 | Quiz mới có trắc nghiệm 4 lựa chọn (kèm nút nghe); thiếu dạng điền từ và sắp xếp. Nếu dùng dự phòng X3 thì ghi vào kế hoạch | Lực |
+| T-085 | Chưa đặt `learninge.releaseGrpcHost=api.vinhlinh-story.live`; chưa có keystore release; `RELEASE-CHECKLIST.md` 0/30 mục | Tuấn |
+| T-130 | Có `FlameStage`, `TopicStars` kèm test; chưa có `ChestCounts` trong `domain.rules` | Lực |
+
+## ❔ Cần xác nhận (code có, nhưng chỉ người làm biết đã đủ chưa)
+
+| Task | Thấy trong code | Phụ trách |
+|---|---|---|
+| T-102 | Giao diện Figma V2 đã dựng (#43, #47); kế hoạch ghi "≈ 3/4" | Vinh |
+| T-103 | Figma "Pixel layer", SCR-34, SCR-35 | Vinh |
+| T-107 | 24 drawable pixel (ngọn lửa, rương, cúp); kế hoạch ghi 15 icon + 13 minh họa | Vinh |
+
+## ⬜ Chưa làm
+
+| Task | Việc | Phụ trách |
+|---|---|---|
+| T-013 | Bộ T13–T15 (60 từ): chưa có ở app lẫn server | Lực |
+| T-096 | X01 TOEIC 40 từ + đề E01 20 câu: hiện là mẫu (8 từ, 6 câu) | Lực |
+| T-099 | J01 tiếng Nhật 20 từ: hiện là mẫu (6 từ) | Lực |
+| T-126 | Kiểm thử tích hợp 2 máy (đồng bộ, mất mạng, xung đột): chưa có biên bản | Lực |
+| T-082 | UAT trên 3 cấu hình + báo cáo kiểm thử | Lực + nhóm |
+| T-154 | Rà soát bảo mật RC-01..RC-33, TC-SEC-01..50: chưa có biên bản | chưa phân công |
+| T-083 | Báo cáo đồ án theo mẫu HCMUTE (kế hoạch: bắt đầu 10/12) | Tuấn + nhóm |
+
+Nội dung (T-013, T-096, T-099, T-010) nay thêm được trên trang admin `admin.vinhlinh-story.live`, không cần Git.
+
+## ✅ Xong (58)
+
+| Nhóm | Task |
+|---|---|
+| Nền tảng app | T-002 theme sáng · T-003 CSDL · T-004 seed · T-005 ServiceLocator · T-006 băm mật khẩu chuyển sang server · T-007 Leitner, chuỗi ngày |
+| Nội dung | T-011 T05–T08 · T-012 T09–T12 · T-097 X02 IELTS · T-098 X03 Aptis |
+| Tài khoản | T-020 · T-021 · T-022 thiết lập lần đầu · T-023 quên mật khẩu · T-024 Tôi, đổi mật khẩu, xóa tài khoản |
+| Học | T-030 bộ từ · T-031 chi tiết từ, TTS, yêu thích · T-032 flashcard · T-033 ôn thẻ đến hạn · T-041 lịch sử quiz |
+| Tiến độ, nhắc học | T-050 trang chủ · T-051 tiến độ, biểu đồ · T-052 nhắc học, khởi động lại máy |
+| Bộ của tôi, CSV, thi thử | T-090 · T-091 ngôn ngữ · T-092 `CsvCodec` · T-093 nhập/xuất · T-094 · T-095 |
+| Online | T-120 gRPC client · T-121 · T-122 đồng bộ · T-123 tải nội dung · T-124 XP, bảng xếp hạng · T-125 trạng thái đồng bộ |
+| Pixel, thêm | T-131 · T-132 · T-133 bản đồ chủ đề · T-061 tra từ · T-063 giới thiệu |
+| Kiểm thử, tài liệu | T-080 test DAO · T-101 sơ đồ (PlantUML) · T-104 · T-105 |
+| Server | T-142 TLS qua Caddy (thay tunnel) · T-143 · T-144 proto · T-145 · T-146 edge · T-147 auth · T-148 sync · T-149 gamification · T-150 content · T-151 insight · T-152 compose, VPS · T-153 309 test · T-156 · T-157 |
+
+## Việc phát sinh ngoài kế hoạch
+
+| Việc | Trạng thái | Phụ trách |
+|---|---|---|
+| CI app đỏ (`debug.keystore`) | ⛔ chặn | Tuấn |
+| T01 lệch app / server | ⛔ chặn | Lực |
+| `proto.lock` ở app: commit `fb13c23` cho bỏ qua khi thiếu tệp, mất lớp kiểm proto khớp server | ⬜ nên trả lại như cũ | Tuấn |
+| Cột trạng thái trong `PROJECT-PLAN.md` | ⬜ mỗi người cập nhật task của mình theo tệp này | cả nhóm |
+| `docs/audit/feature-gap.md` ghi "Dark Mode hoàn thành", trái quyết định C2 (chỉ chế độ sáng) | ⬜ sửa lại tài liệu | Tuấn |
+| Cảnh báo tự động: cron `check.sh` mỗi 10 phút đã chạy | 🟡 thiếu `ALERT_WEBHOOK_URL` (Discord) trong `deploy/.env` | Vinh |
+| Thử nút "Đưa lên app" với GitHub thật | ⬜ | Vinh |
+| Job *Dependency check* của server đỏ: thiếu secret `NVD_API_KEY` | ⬜ | Vinh |
+| Diễn tập khôi phục sao lưu trên VPS (docs/VAN-HANH.md mục 4) | ⬜ | Vinh |
+| Nâng VPS lên 4 GB (`B2als_v2`) trước buổi chấm: khoảng 15 phút, ngừng 3–5 phút, làm trước 1–2 ngày | ⬜ quyết định | Vinh |
+
+**Đã quyết không làm:** chép bản sao lưu từ VPS về máy cá nhân. Rủi ro: xóa nhầm VM là mất cả dữ liệu lẫn 14 bản sao
+lưu nằm trên chính VM.
+
+## Cách cập nhật tệp này
+
+Xong một việc thì sửa dòng của nó và con số ở bảng tóm tắt, trong cùng PR với việc đó.
