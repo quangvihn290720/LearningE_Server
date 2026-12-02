@@ -32,6 +32,10 @@ final class FakeGitHub implements AutoCloseable {
     final Map<String, String> branches = new HashMap<>();
     final Map<String, String> blobs = new HashMap<>();
     final List<Map<String, Object>> pulls = new ArrayList<>();
+    /**
+     * Kết quả CI theo commit: thiếu là CI chưa chạy.
+     */
+    final Map<String, List<Map<String, String>>> checkRuns = new HashMap<>();
     final List<String> requests = new ArrayList<>();
     private final AtomicInteger ids = new AtomicInteger();
     private final HttpServer server;
@@ -74,8 +78,8 @@ final class FakeGitHub implements AutoCloseable {
             reply(exchange, 401, Map.of("message", "Bad credentials"));
             return;
         }
-        Map<String, Object> body = method.equals("GET") ? Map.of()
-                : JSON.readValue(exchange.getRequestBody().readAllBytes(), Map.class);
+        byte[] raw = exchange.getRequestBody().readAllBytes();
+        Map<String, Object> body = raw.length == 0 ? Map.of() : JSON.readValue(raw, Map.class);
         synchronized (this) {
             if (method.equals("GET") && path.startsWith("/git/ref/heads/")) {
                 String head = branches.get(path.substring("/git/ref/heads/".length()));
@@ -129,25 +133,73 @@ final class FakeGitHub implements AutoCloseable {
             } else if (method.equals("GET") && path.equals("/pulls")) {
                 String head = java.net.URLDecoder.decode(query.replaceAll(".*head=([^&]*).*", "$1"),
                         StandardCharsets.UTF_8);
-                reply(exchange, 200, pulls.stream().filter(p -> head.equals("team:" + p.get("head"))).toList());
+                String state = query.replaceAll(".*state=([a-z]+).*", "$1");
+                reply(exchange, 200, pulls.stream().filter(p -> head.equals("team:" + p.get("head")))
+                        .filter(p -> state.equals(p.get("state"))).map(this::pullJson).toList());
+            } else if (method.equals("GET") && path.matches("/pulls/[0-9]+")) {
+                reply(exchange, 200, pullJson(pulls.get(Integer.parseInt(path.substring(7)) - 1)));
+            } else if (method.equals("GET") && path.matches("/commits/[^/]+/check-runs")) {
+                List<Map<String, String>> runs = checkRuns.getOrDefault(path.split("/")[2], List.of());
+                reply(exchange, 200, Map.of("total_count", runs.size(), "check_runs", runs));
+            } else if (method.equals("PUT") && path.matches("/pulls/[0-9]+/merge")) {
+                Map<String, Object> pull = pulls.get(Integer.parseInt(path.split("/")[2]) - 1);
+                String head = branches.get((String) pull.get("head"));
+                if (!head.equals(body.get("sha"))) {
+                    reply(exchange, 409, Map.of("message", "Head branch was modified"));
+                } else {
+                    String merged = id("c");
+                    Commit tip = commits.get(head);
+                    commits.put(merged, new Commit(tip.tree(), branches.get("main"), (String) body.get("commit_title")));
+                    branches.put("main", merged);
+                    pull.put("state", "closed");
+                    pull.put("merged_at", "2026-12-02T00:00:00Z");
+                    pull.put("merge_commit_sha", merged);
+                    reply(exchange, 200, Map.of("merged", true, "sha", merged, "message", "merged"));
+                }
+            } else if (method.equals("DELETE") && path.startsWith("/git/refs/heads/")) {
+                branches.remove(path.substring("/git/refs/heads/".length()));
+                reply(exchange, 204, Map.of());
+            } else if (method.equals("GET") && path.startsWith("/compare/")) {
+                String[] range = path.substring("/compare/".length()).split("[.]{3}");
+                reply(exchange, 200, Map.of("status", range[0].equals(range[1]) ? "identical"
+                        : isAncestor(range[0], range[1]) ? "ahead" : "behind"));
             } else if (method.equals("POST") && path.equals("/pulls")) {
                 int number = pulls.size() + 1;
-                Map<String, Object> pull = Map.of("number", number, "head", body.get("head"),
-                        "html_url", "https://github.com/" + REPO + "/pull/" + number);
+                Map<String, Object> pull = new HashMap<>(Map.of("number", number, "head", body.get("head"),
+                        "html_url", "https://github.com/" + REPO + "/pull/" + number, "state", "open"));
                 pulls.add(pull);
-                reply(exchange, 201, pull);
+                reply(exchange, 201, pullJson(pull));
             } else {
                 reply(exchange, 404, Map.of("message", "Not Found: " + method + " " + path));
             }
         }
     }
 
+    private Map<String, Object> pullJson(Map<String, Object> pull) {
+        Map<String, Object> json = new HashMap<>(pull);
+        String head = branches.getOrDefault((String) pull.get("head"), "gone");
+        json.put("head", Map.of("sha", head));
+        json.put("mergeable", true);
+        return json;
+    }
+
+    private boolean isAncestor(String ancestor, String commit) {
+        for (String c = commit; c != null; c = commits.get(c).parent()) {
+            if (c.equals(ancestor)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private static void reply(HttpExchange exchange, int status, Object body) {
         try {
             byte[] bytes = JSON.writeValueAsBytes(body);
             exchange.getResponseHeaders().add("Content-Type", "application/json");
-            exchange.sendResponseHeaders(status, bytes.length);
-            exchange.getResponseBody().write(bytes);
+            exchange.sendResponseHeaders(status, status == 204 ? -1 : bytes.length);
+            if (status != 204) {
+                exchange.getResponseBody().write(bytes);
+            }
             exchange.close();
         } catch (IOException e) {
             throw new UncheckedIOException(e);

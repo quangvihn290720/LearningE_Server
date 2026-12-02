@@ -7,6 +7,9 @@ services:
       LEARNINGE_ADMIN_PROXY_TOKEN: ${LEARNINGE_ADMIN_PROXY_TOKEN:?chạy deploy/enable-admin.sh}
       LEARNINGE_ADMIN_REPO: ${LEARNINGE_ADMIN_REPO:-quangvihn290720/LearningE_Server}
       ADMIN_LISTEN_HOST: 0.0.0.0    # trong mạng của Docker; cổng 8090 không publish ra máy chủ
+      LEARNINGE_REVISION: ${LEARNINGE_TAG:-}   # để trang biết nội dung đã lên app chưa
+    volumes:
+      - ./admin-users:/etc/learninge/admin-users:ro
 
   caddy:
     environment:
@@ -14,4 +17,3 @@ services:
       LEARNINGE_ADMIN_PROXY_TOKEN: ${LEARNINGE_ADMIN_PROXY_TOKEN:?chạy deploy/enable-admin.sh}
     volumes:
       - ./caddy/admin.caddy:/etc/caddy/sites/admin.caddy:ro
-      - ./admin-users:/etc/caddy/admin-users:ro

@@ -8,6 +8,7 @@ import com.learninge.server.content.domain.ContentLock;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Clock;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -17,6 +18,8 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.reactive.server.WebTestClient;
 
@@ -26,11 +29,16 @@ class AdminApiTest {
     private static final String PROXY = "p".repeat(40);
     private static final JsonMapper JSON = AdminController.JSON;
 
+    private static final String PASSWORD = "mat-khau-dai-12345";
+
     private FakeGitHub github;
+    private WebTestClient anonymous;
     private WebTestClient client;
+    private Path users;
+    private AdminProperties properties;
 
     @BeforeEach
-    void start() throws IOException {
+    void start(@TempDir Path dir) throws IOException {
         Path content = Path.of(System.getProperty("content.dir"));
         Map<String, String> files = new LinkedHashMap<>();
         try (Stream<Path> paths = Files.walk(content)) {
@@ -41,16 +49,30 @@ class AdminApiTest {
         }
         files.put("README.md", "# repo");
         github = new FakeGitHub(files);
-        AdminProperties properties =
-                new AdminProperties(FakeGitHub.REPO, "test-token", github.url(), PROXY, "main", "content/admin");
-        ContentWorkspace workspace = new ContentWorkspace(
-                new GitHubClient(properties.githubApi(), properties.repo(), properties.githubToken()), properties);
-        client = WebTestClient.bindToController(new AdminController(workspace))
-                .webFilter(new AdminGuard(PROXY))
+        users = dir.resolve("admin-users");
+        Files.writeString(users, "vinh " + new BCryptPasswordEncoder(4).encode(PASSWORD) + "\n");
+        properties = new AdminProperties(FakeGitHub.REPO, "test-token", github.url(), PROXY, users.toString(),
+                github.branches.get("main"), "main", "content/admin");
+        GitHubClient client = new GitHubClient(properties.githubApi(), properties.repo(), properties.githubToken());
+        AdminAuth auth = new AdminAuth(users, PROXY, Clock.systemUTC());
+        anonymous = WebTestClient.bindToController(
+                        new AdminController(new ContentWorkspace(client, properties), auth, client, properties))
+                .webFilter(new AdminGuard(PROXY, auth))
                 .configureClient()
                 .defaultHeader(AdminGuard.PROXY_TOKEN, PROXY)
-                .defaultHeader(AdminGuard.USER, "vinh")
+                .defaultHeader(AdminGuard.REQUESTED_WITH, "learninge-admin")
                 .build();
+        this.client = anonymous.mutate().defaultCookie(AdminGuard.COOKIE, login("vinh", PASSWORD)).build();
+    }
+
+    private String login(String user, String password) {
+        var result = anonymous.post().uri("/api/login").contentType(MediaType.APPLICATION_JSON)
+                .bodyValue(JSON.writeValueAsString(Map.of("user", user, "password", password)))
+                .exchange().expectStatus().isOk().returnResult(String.class);
+        // Cookie đặt bằng header nên đọc thẳng header.
+        String header = result.getResponseHeaders().getFirst("Set-Cookie");
+        assertThat(header).startsWith(AdminGuard.COOKIE + "=").contains("; HttpOnly", "; Secure", "; SameSite=Strict");
+        return header.substring(AdminGuard.COOKIE.length() + 1, header.indexOf(';'));
     }
 
     @AfterEach
@@ -101,11 +123,44 @@ class AdminApiTest {
 
     @Test
     void requestsWithoutCaddysKeyOrWritesWithoutTheHeaderAreRefused() {
-        WebTestClient direct = client.mutate().defaultHeader(AdminGuard.PROXY_TOKEN, "wrong").build();
-        direct.get().uri("/api/state").exchange().expectStatus().isForbidden();
-        client.put().uri("/api/decks/T05").contentType(MediaType.APPLICATION_JSON).bodyValue("{}")
+        client.mutate().defaultHeader(AdminGuard.PROXY_TOKEN, "wrong").build()
+                .get().uri("/api/state").exchange().expectStatus().isForbidden();
+        WebTestClient noHeader = WebTestClient.bindToController(new Object())
+                .webFilter(new AdminGuard(PROXY, new AdminAuth(users, PROXY, Clock.systemUTC())))
+                .configureClient().defaultHeader(AdminGuard.PROXY_TOKEN, PROXY).build();
+        noHeader.post().uri("/api/login").contentType(MediaType.APPLICATION_JSON).bodyValue("{}")
                 .exchange().expectStatus().isForbidden();
         assertThat(github.requests).isEmpty();
+    }
+
+    @Test
+    void withoutLoginApiSays401AndPagesGoToTheLoginPage() {
+        anonymous.get().uri("/api/state").exchange().expectStatus().isUnauthorized();
+        anonymous.get().uri("/").exchange().expectStatus().isSeeOther()
+                .expectHeader().location("/login.html");
+        anonymous.mutate().defaultCookie(AdminGuard.COOKIE, "forged.cookie").build()
+                .get().uri("/api/state").exchange().expectStatus().isUnauthorized();
+        assertThat(github.requests).isEmpty();
+    }
+
+    @Test
+    void wrongPasswordIsRefusedAndRepeatedTriesAreSlowedDown() {
+        for (int i = 0; i < AdminAuth.FAILURES_PER_MINUTE; i++) {
+            anonymous.post().uri("/api/login").contentType(MediaType.APPLICATION_JSON)
+                    .bodyValue("{\"user\":\"vinh\",\"password\":\"sai\"}").exchange().expectStatus().isUnauthorized();
+        }
+        anonymous.post().uri("/api/login").contentType(MediaType.APPLICATION_JSON)
+                .bodyValue(JSON.writeValueAsString(Map.of("user", "vinh", "password", PASSWORD)))
+                .exchange().expectStatus().isEqualTo(429);
+    }
+
+    @Test
+    void changingThePasswordEndsOldSessions() throws IOException, InterruptedException {
+        client.get().uri("/api/state").exchange().expectStatus().isOk();
+        Thread.sleep(20);
+        Files.writeString(users, "vinh " + new BCryptPasswordEncoder(4).encode("mat-khau-moi-12345") + "\n");
+        Files.setLastModifiedTime(users, java.nio.file.attribute.FileTime.fromMillis(System.currentTimeMillis() + 5000));
+        client.get().uri("/api/state").exchange().expectStatus().isUnauthorized();
     }
 
     @Test
@@ -213,6 +268,55 @@ class AdminApiTest {
         client.post().uri("/api/csv").header(AdminGuard.REQUESTED_WITH, "learninge-admin")
                 .contentType(MediaType.TEXT_PLAIN).bodyValue("term,meaning\na,b")
                 .exchange().expectStatus().isBadRequest();
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void publishWaitsForGreenCiThenMergesAndDeletesTheBranch() {
+        put("T05", sha(), withWord(deck("T05"), "zeppelin", "khí cầu")).expectStatus().isOk();
+        String head = github.branches.get("content/admin");
+
+        Map<String, Object> pending = (Map<String, Object>) get("/api/status").get("pending");
+        assertThat(pending.get("checks")).isEqualTo("none");
+        client.post().uri("/api/publish").exchange().expectStatus().isEqualTo(409);
+
+        github.checkRuns.put(head, List.of(Map.of("name", "build", "status", "in_progress")));
+        assertThat(((Map<String, Object>) get("/api/status").get("pending")).get("checks")).isEqualTo("pending");
+        client.post().uri("/api/publish").exchange().expectStatus().isEqualTo(409);
+        assertThat(github.branches.get("main")).isEqualTo(properties.revision());
+
+        github.checkRuns.put(head, List.of(Map.of("name", "build", "status", "completed", "conclusion", "success"),
+                Map.of("name", "images", "status", "completed", "conclusion", "skipped")));
+        client.post().uri("/api/publish").exchange().expectStatus().isOk();
+
+        assertThat(github.branches).doesNotContainKey("content/admin");
+        assertThat(github.filesAt("main").get("content-data/decks/T05.json")).contains("zeppelin");
+        Map<String, Object> status = get("/api/status");
+        assertThat(status.get("pending")).isNull();
+        // Server vẫn chạy commit cũ: chưa lên app.
+        assertThat(((Map<String, Object>) status.get("published")).get("live")).isEqualTo(false);
+
+        // Lần lưu sau bắt đầu lại từ main đã có zeppelin, mở PR mới.
+        put("T06", sha(), withWord(deck("T06"), "quokka", "chuột túi nhỏ")).expectStatus().isOk();
+        assertThat(github.pulls).hasSize(2);
+        assertThat(deck("T05").get("words").toString()).contains("zeppelin");
+    }
+
+    @Test
+    void failedCiBlocksPublishing() {
+        put("T05", sha(), withWord(deck("T05"), "zeppelin", "khí cầu")).expectStatus().isOk();
+        github.checkRuns.put(github.branches.get("content/admin"),
+                List.of(Map.of("name", "build", "status", "completed", "conclusion", "failure")));
+        String body = client.post().uri("/api/publish").exchange().expectStatus().isEqualTo(409)
+                .expectBody(String.class).returnResult().getResponseBody();
+        assertThat(body).contains("CI báo lỗi");
+        assertThat(github.branches.get("main")).isEqualTo(properties.revision());
+    }
+
+    @Test
+    void indexListsEveryWordForSearching() {
+        assertThat(client.get().uri("/api/index").exchange().expectStatus().isOk()
+                .expectBody(String.class).returnResult().getResponseBody()).contains("T05-0001");
     }
 
     private static Map<String, String> strip(Map<String, String> files) {
