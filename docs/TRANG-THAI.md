@@ -14,11 +14,22 @@ không ai cập nhật). Phụ trách ghi theo kế hoạch.
 | 🟡 Làm một phần | 6 |
 | ❔ Cần người phụ trách xác nhận | 3 |
 | ⬜ Chưa làm | 7 |
-| **Còn phải làm** (một phần + xác nhận + chưa) | **16** / 74 |
+| **Còn phải làm trong kế hoạch** (một phần + xác nhận + chưa) | **16** / 74 |
+| ⬜ Task mới thêm 03/12: thông báo cho nhóm dev N-01..N-06 (Vinh) | 6 |
+| ⬜ Việc phát sinh còn mở (2 việc chặn) | 9 / 10 |
+| **Tổng việc còn lại** | **31** |
 | Đã hủy theo thay đổi phạm vi (không tính) | 18 |
 
-Thêm **10 việc phát sinh** ngoài kế hoạch (1 đã xong), trong đó **2 việc chặn** cần xử lý trước, và **6 việc mở rộng
-thông báo** cho nhóm dev (N-01..N-06, Vinh).
+### Theo người
+
+| Người | Còn lại | Gồm |
+|---|---|---|
+| Vinh | 13 | T-102, T-103, T-107 (xác nhận) · N-01..N-06 · thử "Đưa lên app" · `NVD_API_KEY` · diễn tập khôi phục · quyết định 4 GB |
+| Lực | 10 | T-008, T-010, T-013, T-040, T-082, T-096, T-099, T-126, T-130 · T01 lệch app/server (chặn, đi cùng T-010) |
+| Tuấn | 6 | T-001, T-083, T-085 · CI app đỏ · `proto.lock` · sửa `feature-gap.md` |
+| Cả nhóm / chưa phân công | 2 | T-154 · cột trạng thái `PROJECT-PLAN.md` |
+
+T-082 và T-083 cần cả nhóm nhưng tính cho người đứng tên.
 
 ## ⛔ Chặn: sửa trước
 
@@ -57,6 +68,14 @@ thông báo** cho nhóm dev (N-01..N-06, Vinh).
 | T-082 | UAT trên 3 cấu hình + báo cáo kiểm thử | Lực + nhóm |
 | T-154 | Rà soát bảo mật RC-01..RC-33, TC-SEC-01..50: chưa có biên bản | chưa phân công |
 | T-083 | Báo cáo đồ án theo mẫu HCMUTE (kế hoạch: bắt đầu 10/12) | Tuấn + nhóm |
+| N-01 | `check.sh` kiểm thêm RAM + swap, chứng chỉ TLS, hàng đợi outbox | Vinh (mới) |
+| N-02 | Báo bảo mật ngay: tài khoản bị khóa, sai mật khẩu dồn dập, đăng nhập admin sai nhiều | Vinh (mới) |
+| N-03 | Bản tin 08:00 mỗi ngày (tài khoản mới, người học hoạt động, quiz, XP, lỗi) | Vinh (mới) |
+| N-04 | Báo tài khoản mới, gộp theo đợt, chỉ bật khi UAT hoặc demo | Vinh (mới) |
+| N-05 | Báo "Đưa lên app" xong hay lỗi, server lên nội dung mới | Vinh (mới) |
+| N-06 | Tách kênh cảnh báo và kênh tin | Vinh (mới) |
+
+N-01..N-06: ưu tiên, ước lượng và luật ở mục [Thông báo cho nhóm dev](#thông-báo-cho-nhóm-dev-mở-rộng-cảnh-báo-vinh).
 
 Nội dung (T-013, T-096, T-099, T-010) nay thêm được trên trang admin `admin.vinhlinh-story.live`, không cần Git.
 
