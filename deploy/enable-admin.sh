@@ -32,12 +32,16 @@ main() {
   fi
   files=$(env_value COMPOSE_FILE)
   [[ ":$files:" == *":docker-compose.admin.yml:"* ]] || set_value COMPOSE_FILE "$files:docker-compose.admin.yml"
+  trap 'set_value COMPOSE_FILE "$files"; echo "Chưa bật được, đã trả COMPOSE_FILE về như cũ"' ERR
 
   if [ ! -s admin-users ]; then
     read -rp "Tên tài khoản admin đầu tiên (vd vinh): " user
     ./admin-user.sh "$user"
   fi
+  # Kiểm cấu hình bằng đúng container Caddy trước: Caddy hỏng thì app cũng mất kết nối.
+  docker compose run --rm --no-deps -T caddy caddy validate --config /etc/caddy/Caddyfile >/dev/null
   docker compose up -d --no-build --wait --wait-timeout 300
+  trap - ERR
   echo "Xong: https://$domain (đợi Caddy xin chứng chỉ khoảng một phút)"
 }
 

@@ -12,6 +12,7 @@ main() {
   [[ "$name" =~ ^[a-z][a-z0-9_]{1,30}$ ]] || { echo "Cách dùng: admin-user.sh <tên: chữ thường, số, _> [--remove]"; exit 1; }
   umask 077
   touch "$users"
+  cp -p "$users" "$users.before"
   if [ "${2:-}" = --remove ]; then
     grep -v "^$name " "$users" > "$users.tmp" || true
     mv "$users.tmp" "$users"
@@ -26,10 +27,20 @@ main() {
     printf '%s %s\n' "$name" "$hash" >> "$users.tmp"
     mv "$users.tmp" "$users"
   fi
-  # Caddy tắt API quản trị nên đọc lại tài khoản bằng cách khởi động lại (vài giây).
+  # Caddy trong container không có quyền đọc tệp của người khác (cap_drop ALL): phải cho đọc. Tệp chỉ có mật khẩu
+  # đã băm bcrypt.
+  chmod 644 "$users"
+  # Kiểm bằng đúng container Caddy trước khi khởi động lại; cấu hình hỏng thì Caddy tắt luôn cả API của app.
   if [ -n "$(docker compose ps -q caddy 2>/dev/null)" ]; then
+    if ! docker compose run --rm --no-deps -T caddy caddy validate --config /etc/caddy/Caddyfile >/dev/null 2>&1; then
+      mv "$users.before" "$users"
+      echo "Caddy không nhận tệp tài khoản mới, đã trả lại bản cũ. Xem: docker compose run --rm --no-deps caddy caddy validate --config /etc/caddy/Caddyfile"
+      exit 1
+    fi
+    # Caddy tắt API quản trị nên đọc lại tài khoản bằng cách khởi động lại (vài giây).
     docker compose restart caddy >/dev/null
   fi
+  rm -f "$users.before"
   echo "Tài khoản admin: $(cut -d' ' -f1 "$users" | tr '\n' ' ')"
 }
 
