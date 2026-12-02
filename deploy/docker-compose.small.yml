@@ -49,8 +49,10 @@ services:
       timeout: 4s
       retries: 24
       start_period: 90s
+    # Chỉ chờ MongoDB khởi động, không chờ "khỏe": đăng nhập, đồng bộ và trang admin không cần MongoDB. Một lần
+    # MongoDB trả lời chậm (máy 1 GB) không được kéo sập cả API; nội dung và bảng xếp hạng tạm báo UNAVAILABLE.
     depends_on: !override
-      mongo: { condition: service_healthy }
+      mongo: { condition: service_started }
 
 networks:
   backend:
