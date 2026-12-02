@@ -24,6 +24,8 @@ dựng lại được (nội dung, bảng xếp hạng, số liệu).
 Ngoài 6 dịch vụ còn module `admin`: trang web để nhóm dev sửa nội dung học, lưu bằng cách mở PR
 ([docs/NOI-DUNG-HOC.md](docs/NOI-DUNG-HOC.md)).
 
+**Task còn lại của cả app lẫn server:** [docs/TRANG-THAI.md](docs/TRANG-THAI.md).
+
 Muốn hiểu code: đọc [docs/GIAI-THICH-CODE.md](docs/GIAI-THICH-CODE.md). Triển khai, sao lưu, theo dõi:
 [docs/VAN-HANH.md](docs/VAN-HANH.md). Quy ước làm việc: [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -132,6 +134,7 @@ Hàng đợi sự kiện đứng thì log có `outbox_retry` (mỗi phút một 
 - MongoDB ghim 8.0.38 (20/11/2026), ngoại lệ của quy tắc phát hành ≥ 2 tuần: bản 8.0.34 trong tài liệu không khởi
   động trên Linux kernel ≥ 6.19 (SERVER-121912), kernel của máy CI GitHub hiện nay.
 - Một bản edge duy nhất: cache token và bộ đếm tần suất nằm trong bộ nhớ.
-- Đang chạy trên Azure for Students (East Asia, `B2ats_v2` 1 GB, chế độ gộp), tự deploy từ `main`. Quy trình ở
+- Đang chạy trên Azure for Students (East Asia, `B2ats_v2` 1 GB, chế độ gộp), tự deploy từ `main`. Máy 1 GB rất sát
+  RAM: MongoDB từng bị chấm unhealthy (02/12). Quy trình ở
   docs/VAN-HANH.md mục 2.
 - T01, X01, J01, E01 trong `content-data/` còn là dữ liệu mẫu, chờ bộ chính thức.
