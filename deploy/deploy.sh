@@ -69,6 +69,8 @@ main() {
     docker compose logs --tail 60 edge
     fail "bản mới không lên. Quay lại: deploy/deploy.sh $previous. Nếu bản mới đã đổi lược đồ SQLite: docs/VAN-HANH.md mục 2"
   fi
+  # Bản cũ của admin-user.sh tạo tệp này với quyền 600, Caddy không đọc được.
+  [ ! -f admin-users ] || chmod 644 admin-users
   # Caddyfile là tệp gắn vào container: compose không biết nội dung đổi nên không tự tạo lại.
   docker compose up -d --no-build --no-deps --force-recreate caddy
   ops --only=content --ops=import --dir=/content-data
