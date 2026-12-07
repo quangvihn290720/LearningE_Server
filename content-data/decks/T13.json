@@ -1,0 +1,37 @@
+{
+  "deck": {
+    "code": "T13",
+    "version": 1,
+    "name": "Công việc & nghề nghiệp",
+    "name_en": "Work & Jobs",
+    "description": "Từ vựng B1 về nghề nghiệp, nơi làm việc và phỏng vấn",
+    "language": "en",
+    "icon": "t13-work-jobs",
+    "level": "B1",
+    "exam_tag": null,
+    "sort_order": 13
+  },
+  "source": "Tự soạn cho LearningE; phiên âm kiểu Mỹ",
+  "words": [
+    {"uid": "T13-0001", "term": "career", "reading": "/kəˈrɪr/", "pos": "danh từ", "meaning": "sự nghiệp", "example": "She built a successful career in design.", "example_translation": "Cô ấy xây dựng sự nghiệp thành công trong ngành thiết kế."},
+    {"uid": "T13-0002", "term": "resume", "reading": "/ˈrezəmeɪ/", "pos": "danh từ", "meaning": "sơ yếu lý lịch", "example": "Update your resume before applying.", "example_translation": "Hãy cập nhật sơ yếu lý lịch trước khi ứng tuyển."},
+    {"uid": "T13-0003", "term": "qualification", "reading": "/ˌkwɑːlɪfɪˈkeɪʃn/", "pos": "danh từ", "meaning": "bằng cấp, trình độ chuyên môn", "example": "This role requires a teaching qualification.", "example_translation": "Vị trí này yêu cầu bằng cấp sư phạm."},
+    {"uid": "T13-0004", "term": "salary", "reading": "/ˈsæləri/", "pos": "danh từ", "meaning": "tiền lương", "example": "They offered him a competitive salary.", "example_translation": "Họ đề nghị anh ấy mức lương cạnh tranh."},
+    {"uid": "T13-0005", "term": "employer", "reading": "/ɪmˈplɔɪər/", "pos": "danh từ", "meaning": "nhà tuyển dụng, chủ lao động", "example": "My employer provides health insurance.", "example_translation": "Công ty tôi cung cấp bảo hiểm y tế."},
+    {"uid": "T13-0006", "term": "employee", "reading": "/ɪmˈplɔɪiː/", "pos": "danh từ", "meaning": "nhân viên", "example": "Every employee receives annual training.", "example_translation": "Mỗi nhân viên đều được đào tạo hằng năm."},
+    {"uid": "T13-0007", "term": "contract", "reading": "/ˈkɑːntrækt/", "pos": "danh từ", "meaning": "hợp đồng", "example": "Read the contract carefully before signing.", "example_translation": "Đọc kỹ hợp đồng trước khi ký."},
+    {"uid": "T13-0008", "term": "promotion", "reading": "/prəˈmoʊʃn/", "pos": "danh từ", "meaning": "sự thăng chức", "example": "He got a promotion after two years.", "example_translation": "Anh ấy được thăng chức sau hai năm."},
+    {"uid": "T13-0009", "term": "responsibility", "reading": "/rɪˌspɑːnsəˈbɪləti/", "pos": "danh từ", "meaning": "trách nhiệm", "example": "Managing the team is a big responsibility.", "example_translation": "Quản lý nhóm là một trách nhiệm lớn."},
+    {"uid": "T13-0010", "term": "experience", "reading": "/ɪkˈspɪriəns/", "pos": "danh từ", "meaning": "kinh nghiệm", "example": "She has five years of work experience.", "example_translation": "Cô ấy có năm năm kinh nghiệm làm việc."},
+    {"uid": "T13-0011", "term": "interview", "reading": "/ˈɪntərvjuː/", "pos": "danh từ", "meaning": "buổi phỏng vấn", "example": "I have a job interview tomorrow morning.", "example_translation": "Tôi có buổi phỏng vấn xin việc sáng mai."},
+    {"uid": "T13-0012", "term": "part-time", "reading": "/ˌpɑːrt ˈtaɪm/", "pos": "tính từ", "meaning": "bán thời gian", "example": "Many students work part-time in cafes.", "example_translation": "Nhiều sinh viên làm bán thời gian ở quán cà phê."},
+    {"uid": "T13-0013", "term": "full-time", "reading": "/ˌfʊl ˈtaɪm/", "pos": "tính từ", "meaning": "toàn thời gian", "example": "She found a full-time job after graduation.", "example_translation": "Cô ấy tìm được việc toàn thời gian sau khi tốt nghiệp."},
+    {"uid": "T13-0014", "term": "overtime", "reading": "/ˈoʊvərtaɪm/", "pos": "danh từ", "meaning": "giờ làm thêm", "example": "We worked overtime to finish the project.", "example_translation": "Chúng tôi làm thêm giờ để hoàn thành dự án."},
+    {"uid": "T13-0015", "term": "unemployed", "reading": "/ˌʌnɪmˈplɔɪd/", "pos": "tính từ", "meaning": "thất nghiệp", "example": "He was unemployed for three months.", "example_translation": "Anh ấy đã thất nghiệp ba tháng."},
+    {"uid": "T13-0016", "term": "hire", "reading": "/ˈhaɪər/", "pos": "động từ", "meaning": "thuê, tuyển dụng", "example": "The company plans to hire ten engineers.", "example_translation": "Công ty dự định tuyển mười kỹ sư."},
+    {"uid": "T13-0017", "term": "resign", "reading": "/rɪˈzaɪn/", "pos": "động từ", "meaning": "từ chức, nghỉ việc", "example": "She decided to resign from her current job.", "example_translation": "Cô ấy quyết định nghỉ công việc hiện tại."},
+    {"uid": "T13-0018", "term": "collaborate", "reading": "/kəˈlæbəreɪt/", "pos": "động từ", "meaning": "cộng tác, phối hợp", "example": "Two departments collaborate on the new app.", "example_translation": "Hai phòng ban phối hợp làm ứng dụng mới."},
+    {"uid": "T13-0019", "term": "efficient", "reading": "/ɪˈfɪʃnt/", "pos": "tính từ", "meaning": "hiệu quả, năng suất", "example": "This new tool makes our workflow more efficient.", "example_translation": "Công cụ mới này giúp quy trình làm việc hiệu quả hơn."},
+    {"uid": "T13-0020", "term": "productive", "reading": "/prəˈdʌktɪv/", "pos": "tính từ", "meaning": "năng suất, hiệu quả", "example": "We had a very productive meeting today.", "example_translation": "Hôm nay chúng tôi có một cuộc họp rất hiệu quả."}
+  ]
+}

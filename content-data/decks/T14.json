@@ -1,0 +1,37 @@
+{
+  "deck": {
+    "code": "T14",
+    "version": 1,
+    "name": "Du lịch",
+    "name_en": "Travel",
+    "description": "Từ vựng B1 về sân bay, khách sạn và hành trình du lịch",
+    "language": "en",
+    "icon": "t14-travel",
+    "level": "B1",
+    "exam_tag": null,
+    "sort_order": 14
+  },
+  "source": "Tự soạn cho LearningE; phiên âm kiểu Mỹ",
+  "words": [
+    {"uid": "T14-0001", "term": "destination", "reading": "/ˌdestɪˈneɪʃn/", "pos": "danh từ", "meaning": "điểm đến", "example": "Da Nang is a popular summer destination.", "example_translation": "Đà Nẵng là điểm đến mùa hè được yêu thích."},
+    {"uid": "T14-0002", "term": "itinerary", "reading": "/aɪˈtɪnəreri/", "pos": "danh từ", "meaning": "lịch trình chuyến đi", "example": "We planned a five-day itinerary for Hue.", "example_translation": "Chúng tôi lên lịch trình năm ngày đi Huế."},
+    {"uid": "T14-0003", "term": "passport", "reading": "/ˈpæspɔːrt/", "pos": "danh từ", "meaning": "hộ chiếu", "example": "Check that your passport is still valid.", "example_translation": "Hãy kiểm tra hộ chiếu của bạn còn hạn không."},
+    {"uid": "T14-0004", "term": "boarding pass", "reading": "/ˈbɔːrdɪŋ pæs/", "pos": "danh từ", "meaning": "thẻ lên máy bay", "example": "Show your boarding pass at gate twelve.", "example_translation": "Xuất trình thẻ lên máy bay tại cổng mười hai."},
+    {"uid": "T14-0005", "term": "luggage", "reading": "/ˈlʌɡɪdʒ/", "pos": "danh từ", "meaning": "hành lý", "example": "Do not leave your luggage unattended.", "example_translation": "Đừng để hành lý của bạn không có người trông."},
+    {"uid": "T14-0006", "term": "customs", "reading": "/ˈkʌstəmz/", "pos": "danh từ", "meaning": "hải quan", "example": "We went through customs after landing.", "example_translation": "Chúng tôi qua cửa hải quan sau khi hạ cánh."},
+    {"uid": "T14-0007", "term": "departure", "reading": "/dɪˈpɑːrtʃər/", "pos": "danh từ", "meaning": "giờ khởi hành", "example": "The departure time is seven thirty.", "example_translation": "Giờ khởi hành là bảy giờ ba mươi."},
+    {"uid": "T14-0008", "term": "arrival", "reading": "/əˈraɪvl/", "pos": "danh từ", "meaning": "sự đến nơi", "example": "Our arrival in Tokyo was right on time.", "example_translation": "Chúng tôi đến Tokyo vừa đúng giờ."},
+    {"uid": "T14-0009", "term": "delay", "reading": "/dɪˈleɪ/", "pos": "danh từ", "meaning": "sự chậm trễ, hoãn", "example": "Bad weather caused a two-hour delay.", "example_translation": "Thời tiết xấu gây ra sự chậm trễ hai giờ."},
+    {"uid": "T14-0010", "term": "reservation", "reading": "/ˌrezərˈveɪʃn/", "pos": "danh từ", "meaning": "sự đặt chỗ trước", "example": "I have a hotel reservation under my name.", "example_translation": "Tôi đã đặt phòng khách sạn theo tên mình."},
+    {"uid": "T14-0011", "term": "accommodation", "reading": "/əˌkɑːməˈdeɪʃn/", "pos": "danh từ", "meaning": "chỗ ở, nơi lưu trú", "example": "We booked cheap accommodation near the beach.", "example_translation": "Chúng tôi đặt chỗ ở giá rẻ gần biển."},
+    {"uid": "T14-0012", "term": "reception", "reading": "/rɪˈsepʃn/", "pos": "danh từ", "meaning": "quầy lễ tân", "example": "Ask for the room key at reception.", "example_translation": "Hãy xin chìa khóa phòng ở quầy lễ tân."},
+    {"uid": "T14-0013", "term": "sightseeing", "reading": "/ˈsaɪtsiːɪŋ/", "pos": "danh từ", "meaning": "việc tham quan ngắm cảnh", "example": "We spent the afternoon sightseeing.", "example_translation": "Chúng tôi dành buổi chiều đi tham quan ngắm cảnh."},
+    {"uid": "T14-0014", "term": "souvenir", "reading": "/ˌsuːvəˈnɪr/", "pos": "danh từ", "meaning": "quà lưu niệm", "example": "She bought a small souvenir for her friend.", "example_translation": "Cô ấy mua một món quà lưu niệm nhỏ cho bạn."},
+    {"uid": "T14-0015", "term": "guidebook", "reading": "/ˈɡaɪdbʊk/", "pos": "danh từ", "meaning": "sách hướng dẫn du lịch", "example": "The guidebook lists the best local markets.", "example_translation": "Sách hướng dẫn liệt kê các khu chợ địa phương hay nhất."},
+    {"uid": "T14-0016", "term": "currency", "reading": "/ˈkɜːrənsi/", "pos": "danh từ", "meaning": "tiền tệ", "example": "You should exchange some local currency first.", "example_translation": "Bạn nên đổi một ít tiền địa phương trước."},
+    {"uid": "T14-0017", "term": "abroad", "reading": "/əˈbrɔːd/", "pos": "trạng từ", "meaning": "ở nước ngoài", "example": "This is my first time traveling abroad.", "example_translation": "Đây là lần đầu tôi đi du lịch nước ngoài."},
+    {"uid": "T14-0018", "term": "explore", "reading": "/ɪkˈsplɔːr/", "pos": "động từ", "meaning": "khám phá", "example": "Let's explore the old town on foot.", "example_translation": "Hãy đi bộ khám phá khu phố cổ."},
+    {"uid": "T14-0019", "term": "confirm", "reading": "/kənˈfɜːrm/", "pos": "động từ", "meaning": "xác nhận", "example": "Please confirm your flight booking by email.", "example_translation": "Vui lòng xác nhận đặt vé máy bay qua email."},
+    {"uid": "T14-0020", "term": "memorable", "reading": "/ˈmemərəbl/", "pos": "tính từ", "meaning": "đáng nhớ", "example": "It was a memorable trip for our family.", "example_translation": "Đó là một chuyến đi đáng nhớ của gia đình tôi."}
+  ]
+}

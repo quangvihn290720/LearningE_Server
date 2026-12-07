@@ -14,6 +14,9 @@ deck	T09	1	b600b2af9add8151fa003f11a2bec1e1ec3558111a7dd5ece1894063c8bbe7e1
 deck	T10	1	9bfbd980e73323052021d6fce0122975b81b24bfd6c7e4c3bed4730e4790eb2e
 deck	T11	1	9f373f4354308f2e424504a8ca53114755a2b0ab81ce4b61d8e24e533781147b
 deck	T12	1	88721428a90997eb066788bb7ad282d9281f39ce0305923841fef488ae6c4b6e
+deck	T13	1	93894b12385698de19590482f1d77a65da60b6f1bbfee987012b21a89a707f02
+deck	T14	1	a7117aa8a8eebbe39ad5244733290912ebff80b22ff8f4ed672c5404ad1c78cd
+deck	T15	1	a4ab9f614e9b18b36f7f78ab0f71122c9125d8fe4916d1494e8e7e1f4c10e841
 deck	X01	1	37f1b51c37a4d01bf7c1d91852e816aa4474228268f1e73e92dc7d8f0ddbcf6b
 deck	X02	1	65c2656f7fa6fe60a781571b5736387fdfc4aae29743f2c2b91f333c999a36fb
 deck	X03	1	394be7561fa344b605544136e069e26f593e410665535f1bb971decd08a632f4
@@ -297,6 +300,66 @@ word	T12-0017	lose
 word	T12-0018	collect
 word	T12-0019	join
 word	T12-0020	exciting
+word	T13-0001	career
+word	T13-0002	resume
+word	T13-0003	qualification
+word	T13-0004	salary
+word	T13-0005	employer
+word	T13-0006	employee
+word	T13-0007	contract
+word	T13-0008	promotion
+word	T13-0009	responsibility
+word	T13-0010	experience
+word	T13-0011	interview
+word	T13-0012	part-time
+word	T13-0013	full-time
+word	T13-0014	overtime
+word	T13-0015	unemployed
+word	T13-0016	hire
+word	T13-0017	resign
+word	T13-0018	collaborate
+word	T13-0019	efficient
+word	T13-0020	productive
+word	T14-0001	destination
+word	T14-0002	itinerary
+word	T14-0003	passport
+word	T14-0004	boarding pass
+word	T14-0005	luggage
+word	T14-0006	customs
+word	T14-0007	departure
+word	T14-0008	arrival
+word	T14-0009	delay
+word	T14-0010	reservation
+word	T14-0011	accommodation
+word	T14-0012	reception
+word	T14-0013	sightseeing
+word	T14-0014	souvenir
+word	T14-0015	guidebook
+word	T14-0016	currency
+word	T14-0017	abroad
+word	T14-0018	explore
+word	T14-0019	confirm
+word	T14-0020	memorable
+word	T15-0001	symptom
+word	T15-0002	fever
+word	T15-0003	cough
+word	T15-0004	headache
+word	T15-0005	allergy
+word	T15-0006	prescription
+word	T15-0007	pharmacy
+word	T15-0008	clinic
+word	T15-0009	appointment
+word	T15-0010	treatment
+word	T15-0011	recovery
+word	T15-0012	nutrition
+word	T15-0013	diet
+word	T15-0014	exercise
+word	T15-0015	stress
+word	T15-0016	sleep
+word	T15-0017	vaccine
+word	T15-0018	prevent
+word	T15-0019	examine
+word	T15-0020	healthy
 word	X01-0001	deadline
 word	X01-0002	schedule
 word	X01-0003	invoice
