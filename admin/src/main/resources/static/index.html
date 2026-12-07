@@ -7,20 +7,22 @@
   <link rel="stylesheet" href="app.css">
 </head>
 <body>
-<div class="shell">
-  <aside class="side">
-    <div class="brand"><span class="wordmark">LearningE</span><span class="muted">Nội dung học</span></div>
-    <div class="side-tools">
-      <label class="search"><span class="icon" data-icon="search"></span><input id="find" placeholder="Tìm bộ, từ hoặc nghĩa" aria-label="Tìm bộ, từ hoặc nghĩa" autocomplete="off"><kbd>/</kbd></label>
-      <a class="button ghost" href="#/new"><span class="icon" data-icon="plus"></span>Bộ mới</a>
-    </div>
-    <nav id="decks" aria-label="Bộ từ"></nav>
-    <div class="side-foot"><span id="user" class="muted"></span><button id="logout" class="quiet" type="button">Đăng xuất</button></div>
-  </aside>
-  <main id="view"><p class="muted pad">Đang tải</p></main>
+<div class="masthead">
+<header class="topbar">
+  <a class="brand" href="#/decks"><span class="wordmark">LearningE</span><span class="muted">Nội dung học</span></a>
+  <nav class="tabs" aria-label="Mục chính">
+    <a id="tab-decks" href="#/decks">Bộ từ <span class="count" id="count-decks"></span></a>
+    <a id="tab-exams" href="#/exams">Đề thi <span class="count" id="count-exams"></span></a>
+  </nav>
+  <span class="spacer"></span>
+  <div class="who"><span id="user"></span><button id="logout" class="quiet" type="button">Đăng xuất</button></div>
+</header>
+<section id="publish" class="publish" aria-live="polite" aria-label="Đưa lên app"></section>
 </div>
-<aside id="panel" class="panel" hidden aria-label="Sửa từ"></aside>
-<dialog id="csv" class="dialog" aria-label="Nhập CSV"></dialog>
+<main id="view"><p class="muted">Đang tải…</p></main>
+<dialog id="dialog" class="dialog"></dialog>
+<dialog id="confirm" class="dialog"></dialog>
+<div id="toast" class="toast" role="status"></div>
 <script src="app.js"></script>
 </body>
 </html>

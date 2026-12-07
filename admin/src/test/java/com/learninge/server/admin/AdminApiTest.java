@@ -326,6 +326,27 @@ class AdminApiTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
+    void downloadableTemplatesAreValid() throws IOException {
+        for (String[] template : new String[][]{{"mau-bo-tu.csv", "/api/decks/T05/csv/preview"},
+                {"mau-de-thi.csv", "/api/exams/E01/csv/preview"}}) {
+            String csv;
+            try (var in = getClass().getResourceAsStream("/static/" + template[0])) {
+                csv = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+            }
+            assertThat(csv).startsWith("﻿");
+            Map<String, Object> preview = json(postCsv(template[1], csv).expectStatus().isOk());
+            assertThat((List<?>) preview.get("row_errors")).as(template[0]).isEmpty();
+            assertThat((List<?>) preview.get("errors")).as(template[0]).isEmpty();
+            assertThat((int) ((Map<String, Object>) preview.get("counts")).get("added")).isGreaterThan(0);
+        }
+        // Cách "thêm và sửa": thứ không có trong tệp vẫn tính là giữ nguyên.
+        Map<String, Object> counts = (Map<String, Object>) json(postCsv("/api/decks/T05/csv/preview",
+                "term,meaning\nzeppelin,khí cầu\n").expectStatus().isOk()).get("counts");
+        assertThat(counts.get("unchanged")).isEqualTo(((List<?>) deck("T05").get("words")).size());
+    }
+
+    @Test
     void deckCsvImportRefusesBadLinesStaleReadsAndUnknownDecks() {
         String body = postCsv("/api/decks/T05/csv/import?sha=" + sha(), "term,meaning\nzeppelin,\n")
                 .expectStatus().isBadRequest().expectBody(String.class).returnResult().getResponseBody();

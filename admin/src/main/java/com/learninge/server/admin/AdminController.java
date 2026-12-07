@@ -520,7 +520,8 @@ public class AdminController {
         counts.put("added", result.count('+'));
         counts.put("changed", result.count('~'));
         counts.put("removed", result.count('-'));
-        counts.put("unchanged", result.unchanged());
+        // Mọi thứ còn lại sau khi nhập mà không đổi, kể cả thứ không có trong tệp (cách "thêm và sửa").
+        counts.put("unchanged", result.items().size() - result.count('+') - result.count('~'));
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("sha", sha);
         body.put("exists", exists);
