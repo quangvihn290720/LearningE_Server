@@ -41,15 +41,25 @@ public class AdminAuth {
     private final Path usersFile;
     private final byte[] key;
     private final Clock clock;
+    private final Runnable onFailure;
     private final BCryptPasswordEncoder bcrypt = new BCryptPasswordEncoder();
     private final Map<String, Deque<Instant>> failures = new ConcurrentHashMap<>();
     private volatile Map<String, String> users = Map.of();
     private volatile FileTime loaded;
 
     public AdminAuth(Path usersFile, String proxyToken, Clock clock) {
+        this(usersFile, proxyToken, clock, () -> {
+        });
+    }
+
+    /**
+     * @param onFailure gọi mỗi lần sai mật khẩu (không kèm tên, IP), để báo khi bị dò dồn dập
+     */
+    public AdminAuth(Path usersFile, String proxyToken, Clock clock, Runnable onFailure) {
         this.usersFile = usersFile;
         this.key = hmac(proxyToken.getBytes(StandardCharsets.UTF_8), "learninge-admin-session");
         this.clock = clock;
+        this.onFailure = onFailure;
     }
 
     /**
@@ -66,6 +76,7 @@ public class AdminAuth {
         boolean ok = bcrypt.matches(password == null ? "" : password, hash == null ? DUMMY : hash) && hash != null;
         if (!ok) {
             recordFailure(ip);
+            onFailure.run();
             return new Login(Optional.empty(), 0);
         }
         failures.remove(ip);

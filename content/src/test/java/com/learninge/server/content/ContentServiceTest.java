@@ -203,6 +203,30 @@ class ContentServiceTest {
     }
 
     @Test
+    void importTellsTheTeamOnlyWhenTheVersionChangesOrLoadingFails() throws IOException {
+        List<String> alerts = new java.util.ArrayList<>();
+        List<String> notices = new java.util.ArrayList<>();
+        var notifier = new com.learninge.server.common.notify.DevNotifier("https://a.example/h", "https://n.example/h",
+                "test", (url, text) -> (url.contains("a.example") ? alerts : notices).add(text),
+                java.time.Clock.systemUTC(), Runnable::run);
+        var command = new com.learninge.server.content.service.ImportCommand(importer, notifier);
+        var arguments = new org.springframework.boot.DefaultApplicationArguments("--dir=" + dir);
+
+        command.run(arguments);
+        assertThat(notices).singleElement().asString()
+                .startsWith("LearningE test: Nội dung: server đã lên content_version 1 (")
+                .contains("T01", "…");
+        command.run(arguments);
+        assertThat(notices).hasSize(1);
+        assertThat(alerts).isEmpty();
+
+        edit("decks/T01.json", "\"term\": \"mother\"", "\"term\": \"mom\"");
+        assertThatThrownBy(() -> command.run(arguments)).hasMessageContaining("version chưa tăng");
+        assertThat(alerts).singleElement().asString()
+                .contains("Nội dung: nạp LỖI, server vẫn giữ bản cũ", "version chưa tăng");
+    }
+
+    @Test
     void aDeckThatDisappearedFromTheFilesIsAnError() throws IOException {
         importer.importFrom(dir);
         Files.delete(dir.resolve("decks/J01.json"));

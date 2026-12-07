@@ -4,6 +4,7 @@ import com.learninge.server.common.config.InternalServerConfiguration;
 import com.learninge.server.common.mongo.CollectionSpec;
 import com.learninge.server.common.mongo.MongoConfiguration;
 import com.learninge.server.common.mongo.MongoSchema;
+import com.learninge.server.common.notify.DevNotifier;
 import com.learninge.server.content.grpc.ContentBackendService;
 import com.learninge.server.content.service.ContentImporter;
 import com.learninge.server.content.service.ImportCommand;
@@ -60,8 +61,8 @@ public class ContentServiceConfig {
     }
 
     @Bean
-    ImportCommand importCommand(ContentImporter importer) {
-        return new ImportCommand(importer);
+    ImportCommand importCommand(ContentImporter importer, DevNotifier notifier) {
+        return new ImportCommand(importer, notifier);
     }
 
     @Bean

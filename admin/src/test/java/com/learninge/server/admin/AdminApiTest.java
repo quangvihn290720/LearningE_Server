@@ -2,6 +2,7 @@ package com.learninge.server.admin;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.learninge.server.common.notify.DevNotifier;
 import com.learninge.server.content.domain.ContentBundle.DeckFile;
 import com.learninge.server.content.domain.ContentLock;
 
@@ -31,6 +32,11 @@ class AdminApiTest {
 
     private static final String PASSWORD = "mat-khau-dai-12345";
 
+    private static final String ALERT = "https://alert.example/hook";
+    private static final String NOTIFY = "https://notify.example/hook";
+
+    private final List<String> alerts = new ArrayList<>();
+    private final List<String> notices = new ArrayList<>();
     private FakeGitHub github;
     private WebTestClient anonymous;
     private WebTestClient client;
@@ -54,9 +60,12 @@ class AdminApiTest {
         properties = new AdminProperties(FakeGitHub.REPO, "test-token", github.url(), PROXY, users.toString(),
                 github.branches.get("main"), "main", "content/admin");
         GitHubClient client = new GitHubClient(properties.githubApi(), properties.repo(), properties.githubToken());
-        AdminAuth auth = new AdminAuth(users, PROXY, Clock.systemUTC());
-        anonymous = WebTestClient.bindToController(
-                        new AdminController(new ContentWorkspace(client, properties), auth, client, properties))
+        DevNotifier notifier = new DevNotifier(ALERT, NOTIFY, "test",
+                (url, text) -> (url.equals(ALERT) ? alerts : notices).add(text), Clock.systemUTC(), Runnable::run);
+        AdminAlerts adminAlerts = new AdminAlerts(notifier, Clock.systemUTC(), 3);
+        AdminAuth auth = new AdminAuth(users, PROXY, Clock.systemUTC(), adminAlerts::loginFailed);
+        anonymous = WebTestClient.bindToController(new AdminController(
+                        new ContentWorkspace(client, properties), auth, client, properties, adminAlerts))
                 .webFilter(new AdminGuard(PROXY, auth))
                 .configureClient()
                 .defaultHeader(AdminGuard.PROXY_TOKEN, PROXY)
@@ -288,6 +297,8 @@ class AdminApiTest {
         github.checkRuns.put(head, List.of(Map.of("name", "build", "status", "completed", "conclusion", "success"),
                 Map.of("name", "images", "status", "completed", "conclusion", "skipped")));
         client.post().uri("/api/publish").exchange().expectStatus().isOk();
+        assertThat(notices).singleElement().asString().startsWith("LearningE test: Đưa lên app: đã gộp PR #")
+                .doesNotContain("vinh");
 
         assertThat(github.branches).doesNotContainKey("content/admin");
         assertThat(github.filesAt("main").get("content-data/decks/T05.json")).contains("zeppelin");
@@ -311,6 +322,25 @@ class AdminApiTest {
                 .expectBody(String.class).returnResult().getResponseBody();
         assertThat(body).contains("CI báo lỗi");
         assertThat(github.branches.get("main")).isEqualTo(properties.revision());
+        client.post().uri("/api/publish").exchange().expectStatus().isEqualTo(409);
+        assertThat(notices).singleElement().asString().contains("Đưa lên app chưa được (PR #", "CI báo lỗi");
+    }
+
+    @Test
+    void manyFailedAdminLoginsRaiseOneAlertWithoutNamesOrIps() {
+        for (int i = 0; i < 4; i++) {
+            anonymous.post().uri("/api/login").contentType(MediaType.APPLICATION_JSON)
+                    .header("X-Forwarded-For", "203.0.113." + (i + 1))
+                    .bodyValue(JSON.writeValueAsString(Map.of("user", "vinh", "password", "sai-" + i)))
+                    .exchange().expectStatus().isUnauthorized();
+        }
+        assertThat(alerts).singleElement().asString()
+                .isEqualTo("LearningE test: Bảo mật: trang admin bị đăng nhập sai hơn 3 lần trong 10 phút");
+        anonymous.post().uri("/api/login").contentType(MediaType.APPLICATION_JSON)
+                .header("X-Forwarded-For", "203.0.113.9")
+                .bodyValue(JSON.writeValueAsString(Map.of("user", "x", "password", "y")))
+                .exchange().expectStatus().isUnauthorized();
+        assertThat(alerts).hasSize(1);
     }
 
     @Test
