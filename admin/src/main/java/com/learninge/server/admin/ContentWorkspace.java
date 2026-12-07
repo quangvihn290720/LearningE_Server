@@ -2,6 +2,7 @@ package com.learninge.server.admin;
 
 import com.learninge.server.content.domain.ContentBundle;
 import com.learninge.server.content.domain.ContentBundle.DeckFile;
+import com.learninge.server.content.domain.ContentBundle.Exam;
 import com.learninge.server.content.domain.ContentLock;
 import com.learninge.server.content.edit.ContentEditor;
 import com.learninge.server.content.service.ContentReader;
@@ -25,6 +26,7 @@ import java.util.stream.Stream;
 public class ContentWorkspace {
     static final String DIRECTORY = "content-data";
     private static final String LOCK = "content.lock";
+    private static final String EXAMS = "exams.json";
 
     private final GitHubClient github;
     private final AdminProperties properties;
@@ -33,7 +35,7 @@ public class ContentWorkspace {
      */
     private volatile Parsed last;
 
-    private record Parsed(String sha, ContentBundle bundle, ContentLock lock) {
+    private record Parsed(String sha, ContentBundle bundle, ContentLock lock, String examsSource) {
     }
 
     public ContentWorkspace(GitHubClient github, AdminProperties properties) {
@@ -46,9 +48,10 @@ public class ContentWorkspace {
      *
      * @param sha         commit đã đọc; lưu phải kèm mã này
      * @param pullRequest PR đang mở, nếu có
+     * @param examsSource nguồn chung ghi ở đầu {@code exams.json}
      */
     public record View(String sha, boolean onAdminBranch, Optional<String> pullRequest, ContentBundle bundle,
-                       ContentLock lock) {
+                       ContentLock lock, String examsSource) {
     }
 
     /**
@@ -78,44 +81,77 @@ public class ContentWorkspace {
         Parsed parsed = last;
         if (parsed == null || !parsed.sha().equals(sha)) {
             Map<String, String> files = github.files(sha, DIRECTORY);
-            parsed = new Parsed(sha, parse(files), ContentLock.parse(files.getOrDefault(LOCK, "")));
+            String exams = files.get(EXAMS);
+            parsed = new Parsed(sha, parse(files), ContentLock.parse(files.getOrDefault(LOCK, "")),
+                    exams == null ? null : ContentReader.exams(exams).source());
             last = parsed;
         }
-        return new View(sha, pull.isPresent(), pull, parsed.bundle(), parsed.lock());
+        return new View(sha, pull.isPresent(), pull, parsed.bundle(), parsed.lock(), parsed.examsSource());
     }
 
     /**
      * Ghi bộ đã sửa thành một commit trên nhánh admin và mở PR nếu chưa có.
      */
     public synchronized Result save(String expectedSha, DeckFile edited, String user) {
-        View view = load();
-        if (!view.sha().equals(expectedSha)) {
-            throw new Stale();
-        }
+        View view = fresh(expectedSha);
         ContentEditor.Saved saved = ContentEditor.save(view.bundle(), view.lock(), edited);
         String code = saved.deck().deck().code();
         Map<String, String> files = new LinkedHashMap<>();
         files.put(DIRECTORY + "/decks/" + code + ".json", saved.deckJson());
         files.put(DIRECTORY + "/" + LOCK, saved.lockText());
-        String summary = summary(saved.changes());
-        String message = "content(" + code + "): " + summary + " — " + user + " qua trang admin";
+        String message = "content(" + code + "): " + summary(saved.changes(), "từ", "sửa thông tin bộ") + " — "
+                + user + " qua trang admin";
+        return commit(view, files, message, saved.changes(), saved.warnings(), saved.deck().deck().version());
+    }
+
+    /**
+     * Ghi đề đã sửa (cả {@code exams.json}) thành một commit trên nhánh admin và mở PR nếu chưa có.
+     */
+    public synchronized Result saveExam(String expectedSha, Exam edited, String user) {
+        View view = fresh(expectedSha);
+        if (view.examsSource() == null) {
+            throw new IllegalArgumentException("Repo chưa có content-data/exams.json");
+        }
+        ContentEditor.SavedExam saved = ContentEditor.saveExam(view.bundle(), view.lock(), view.examsSource(),
+                edited);
+        Map<String, String> files = new LinkedHashMap<>();
+        files.put(DIRECTORY + "/" + EXAMS, saved.examsJson());
+        files.put(DIRECTORY + "/" + LOCK, saved.lockText());
+        String message = "content(" + saved.exam().code() + "): "
+                + summary(saved.changes(), "câu", "sửa thông tin đề") + " — " + user + " qua trang admin";
+        return commit(view, files, message, saved.changes(), saved.warnings(), saved.exam().version());
+    }
+
+    /**
+     * Nội dung đang sửa, nếu vẫn là commit trang đã đọc.
+     */
+    public View fresh(String expectedSha) {
+        View view = load();
+        if (!view.sha().equals(expectedSha)) {
+            throw new Stale();
+        }
+        return view;
+    }
+
+    private Result commit(View view, Map<String, String> files, String message, List<ContentEditor.Change> changes,
+                          List<String> warnings, int version) {
         // Nhánh cũ mà PR đã đóng thì bắt đầu lại từ nhánh chính.
         String sha = github.commit(properties.branch(), view.sha(), files, message, !view.onAdminBranch());
         String pull = view.pullRequest().orElseGet(() -> github.createPullRequest(
                 properties.branch(), properties.baseBranch(), "content: sửa từ trang admin",
                 "Mỗi lần lưu trên trang admin là một commit ở nhánh này. Merge thì tự deploy nạp nội dung mới."
                         + " Lưu tiếp sẽ thêm commit vào PR này."));
-        return new Result(sha, pull, saved.changes(), saved.warnings(), saved.deck().deck().version());
+        return new Result(sha, pull, changes, warnings, version);
     }
 
-    static String summary(List<ContentEditor.Change> changes) {
+    static String summary(List<ContentEditor.Change> changes, String unit, String none) {
         Map<Character, Long> counts = changes.stream()
                 .collect(Collectors.groupingBy(ContentEditor.Change::kind, Collectors.counting()));
-        String words = Stream.of('+', '~', '-')
+        String items = Stream.of('+', '~', '-')
                 .filter(counts::containsKey)
                 .map(k -> k + "" + counts.get(k))
                 .collect(Collectors.joining(" "));
-        return words.isEmpty() ? "sửa thông tin bộ" : words + " từ";
+        return items.isEmpty() ? none : items + " " + unit;
     }
 
     /**

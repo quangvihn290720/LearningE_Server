@@ -6,6 +6,7 @@ import com.learninge.server.content.domain.ContentBundle.DeckFile;
 import com.learninge.server.content.domain.ContentLock;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
@@ -256,18 +257,220 @@ class AdminApiTest {
         assertThat(github.filesAt("content/admin")).containsKey("content-data/decks/T16.json");
     }
 
+    // --- CSV bộ từ ------------------------------------------------------------------------------
+
+    private WebTestClient.ResponseSpec postCsv(String path, String csv) {
+        return client.post().uri(path).header(AdminGuard.REQUESTED_WITH, "learninge-admin")
+                .contentType(new MediaType("text", "csv", StandardCharsets.UTF_8)).bodyValue(csv)
+                .exchange();
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> json(WebTestClient.ResponseSpec response) {
+        return JSON.readValue(response.expectBody(String.class).returnResult().getResponseBody(), Map.class);
+    }
+
     @Test
-    void csvRoundTrip() {
+    void deckCsvUsesTheAppColumnsAndReadsBackUnchanged() {
         String csv = client.get().uri("/api/decks/T05/csv").exchange().expectStatus().isOk()
+                .expectHeader().valueMatches("Content-Disposition", ".*T05.csv.*")
                 .expectBody(String.class).returnResult().getResponseBody();
-        assertThat(csv).startsWith("﻿uid,term");
-        String parsed = client.post().uri("/api/csv").header(AdminGuard.REQUESTED_WITH, "learninge-admin")
-                .contentType(MediaType.TEXT_PLAIN).bodyValue(csv)
-                .exchange().expectStatus().isOk().expectBody(String.class).returnResult().getResponseBody();
-        assertThat(parsed).contains("T05-0001");
-        client.post().uri("/api/csv").header(AdminGuard.REQUESTED_WITH, "learninge-admin")
-                .contentType(MediaType.TEXT_PLAIN).bodyValue("term,meaning\na,b")
-                .exchange().expectStatus().isBadRequest();
+        assertThat(csv).startsWith("﻿term,reading,meaning,example,example_translation\r\n");
+
+        Map<String, Object> preview = json(postCsv("/api/decks/T05/csv/preview?mode=replace", csv)
+                .expectStatus().isOk());
+        assertThat(preview.get("counts")).isEqualTo(Map.of("added", 0, "changed", 0, "removed", 0,
+                "unchanged", ((List<?>) deck("T05").get("words")).size()));
+        client.get().uri("/api/decks/T99/csv").exchange().expectStatus().isNotFound();
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void deckCsvPreviewShowsAddsChangesRemovesAndBadLinesWithoutWriting() {
+        Map<String, Object> preview = json(postCsv("/api/decks/T05/csv/preview?mode=replace",
+                "﻿term;meaning\napple;trái táo\nzeppelin;khí cầu\n;thiếu từ\n").expectStatus().isOk());
+
+        Map<String, Object> counts = (Map<String, Object>) preview.get("counts");
+        assertThat(counts.get("added")).isEqualTo(1);
+        assertThat(counts.get("changed")).isEqualTo(1);
+        assertThat((int) counts.get("removed")).isGreaterThan(10);
+        assertThat((List<String>) preview.get("row_errors")).containsExactly("Dòng 4: thiếu từ (cột term)");
+        List<Map<String, Object>> rows = (List<Map<String, Object>>) preview.get("rows");
+        assertThat(rows.getFirst()).containsEntry("line", 2).containsEntry("kind", "~");
+        assertThat(github.requests).noneMatch(r -> r.startsWith("POST") || r.startsWith("PATCH"));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void previewAlsoReportsContentRulesAndANewDeckStartsEmpty() {
+        Map<String, Object> tooLong = json(postCsv("/api/decks/T05/csv/preview",
+                "term,meaning\n" + "x".repeat(51) + ",quá dài\n").expectStatus().isOk());
+        assertThat((List<String>) tooLong.get("errors")).anyMatch(e -> e.contains("term dài quá 50"));
+
+        Map<String, Object> fresh = json(postCsv("/api/decks/T16/csv/preview?language=en",
+                "rain,mưa\nsnow,tuyết\n").expectStatus().isOk());
+        assertThat(fresh.get("exists")).isEqualTo(false);
+        assertThat((List<?>) fresh.get("items")).hasSize(2);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void deckCsvImportSavesLikeAnEdit() {
+        Map<String, Object> saved = json(postCsv("/api/decks/T05/csv/import?mode=add&sha=" + sha(),
+                "term,reading,meaning\nzeppelin,/ˈzep.əl.ɪn/,khí cầu\n").expectStatus().isOk());
+
+        assertThat((List<String>) saved.get("changes")).singleElement().asString().endsWith("zeppelin");
+        assertThat(github.commits.get(github.branches.get("content/admin")).message())
+                .contains("content(T05): +1 từ");
+        assertThat(deck("T05").get("words").toString()).contains("khí cầu");
+    }
+
+    @Test
+    void deckCsvImportRefusesBadLinesStaleReadsAndUnknownDecks() {
+        String body = postCsv("/api/decks/T05/csv/import?sha=" + sha(), "term,meaning\nzeppelin,\n")
+                .expectStatus().isBadRequest().expectBody(String.class).returnResult().getResponseBody();
+        assertThat(body).contains("Dòng 2: thiếu nghĩa");
+        postCsv("/api/decks/T05/csv/import?sha=" + sha(), "term,meaning\napple,quả táo\n")
+                .expectStatus().isBadRequest();
+        postCsv("/api/decks/T05/csv/import?sha=old", "term,meaning\nzeppelin,khí cầu\n")
+                .expectStatus().isEqualTo(409);
+        postCsv("/api/decks/T99/csv/import?sha=" + sha(), "term,meaning\nzeppelin,khí cầu\n")
+                .expectStatus().isNotFound();
+        postCsv("/api/decks/T05/csv/preview?mode=merge", "term,meaning\nzeppelin,khí cầu\n")
+                .expectStatus().isBadRequest();
+        assertThat(github.branches).doesNotContainKey("content/admin");
+    }
+
+    // --- Đề thi ----------------------------------------------------------------------------------
+
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> exam(String code) {
+        return (Map<String, Object>) get("/api/exams/" + code).get("exam");
+    }
+
+    private WebTestClient.ResponseSpec putExam(String code, String sha, Map<String, Object> exam) {
+        return client.put().uri("/api/exams/" + code)
+                .header(AdminGuard.REQUESTED_WITH, "learninge-admin")
+                .contentType(MediaType.APPLICATION_JSON)
+                .bodyValue(JSON.writeValueAsString(Map.of("sha", sha, "exam", exam)))
+                .exchange();
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> withQuestion(Map<String, Object> exam, String text, List<String> options,
+                                                    int correct) {
+        Map<String, Object> copy = new LinkedHashMap<>(exam);
+        List<Object> questions = new ArrayList<>((List<Object>) exam.get("questions"));
+        Map<String, Object> question = new LinkedHashMap<>();
+        question.put("number", questions.size() + 1);
+        question.put("question", text);
+        question.put("options", options);
+        question.put("correct_index", correct);
+        questions.add(question);
+        copy.put("questions", questions);
+        return copy;
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void examsAreListedWithTheDecksAndCanBeRead() {
+        Map<String, Object> state = get("/api/state");
+        assertThat((List<Map<String, Object>>) state.get("exams")).singleElement()
+                .satisfies(e -> assertThat(e).containsEntry("questions", 6).containsEntry("sample", true));
+        assertThat(state.get("next_exam_code")).isEqualTo("E02");
+        assertThat(state.get("next_deck_code")).isEqualTo("T13");
+        assertThat((List<?>) get("/api/exams").get("exams")).hasSize(1);
+        assertThat((List<?>) exam("E01").get("questions")).hasSize(6);
+        client.get().uri("/api/exams/E09").exchange().expectStatus().isNotFound();
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void savingAnExamCommitsExamsJsonAndTheLockInTheSamePullRequest() {
+        Map<String, Object> saved = json(putExam("E01", sha(), withQuestion(exam("E01"), "Which word means hạn chót?",
+                List.of(" deadline ", "budget", "invoice", "agenda"), 0)).expectStatus().isOk());
+
+        assertThat((List<String>) saved.get("changes")).containsExactly("+ câu 7 Which word means hạn chót?");
+        assertThat(saved.get("version")).isEqualTo(2);
+        assertThat(github.pulls).hasSize(1);
+        assertThat(github.commits.get(github.branches.get("content/admin")).message())
+                .contains("content(E01): +1 câu").contains("vinh");
+        Map<String, String> files = github.filesAt("content/admin");
+        assertThat(files.get("content-data/exams.json")).contains("\"options\": [\"deadline\", \"budget\"");
+        assertThat(ContentLock.parse(files.get("content-data/content.lock")).items().get("E01").version())
+                .isEqualTo(2);
+        assertThat((List<?>) exam("E01").get("questions")).hasSize(7);
+
+        // Lưu bộ từ sau đó vào cùng PR, và trạng thái liệt kê cả hai lần lưu.
+        put("T05", sha(), withWord(deck("T05"), "zeppelin", "khí cầu")).expectStatus().isOk();
+        Map<String, Object> pending = (Map<String, Object>) get("/api/status").get("pending");
+        assertThat((List<String>) pending.get("changes")).containsExactly("E01: +1 câu · vinh", "T05: +1 từ · vinh");
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void newExamCanBeCreated() {
+        Map<String, Object> exam = new LinkedHashMap<>();
+        exam.put("code", "E02");
+        exam.put("version", 1);
+        exam.put("exam_tag", "IELTS");
+        exam.put("title", "IELTS Reading — Đề 1");
+        exam.put("duration_sec", 1200);
+        exam.put("sort_order", 2);
+        exam.put("questions", List.of(Map.of("number", 1, "question", "Pick the noun",
+                "options", List.of("run", "dog", "red", "fast"), "correct_index", 1)));
+
+        Map<String, Object> saved = json(putExam("E02", sha(), exam).expectStatus().isOk());
+
+        assertThat(saved.get("version")).isEqualTo(1);
+        assertThat((List<String>) saved.get("changes")).containsExactly("+ câu 1 Pick the noun");
+        assertThat(github.filesAt("content/admin").get("content-data/exams.json")).contains("\"code\": \"E02\"");
+    }
+
+    @Test
+    void invalidExamsAreRefusedAndNothingIsWritten() {
+        Map<String, Object> e01 = exam("E01");
+        String body = putExam("E01", sha(), withQuestion(e01, "Three options?", List.of("a", "b", "c"), 0))
+                .expectStatus().isBadRequest().expectBody(String.class).returnResult().getResponseBody();
+        assertThat(body).contains("phải có 4 lựa chọn");
+        putExam("E01", sha(), withQuestion(e01, "Wrong answer?", List.of("a", "b", "c", "d"), 4))
+                .expectStatus().isBadRequest();
+        putExam("E01", sha(), e01).expectStatus().isBadRequest();
+        Map<String, Object> tagless = new LinkedHashMap<>(e01);
+        tagless.put("exam_tag", "HSK");
+        putExam("E01", sha(), tagless).expectStatus().isBadRequest();
+        putExam("X02", sha(), e01).expectStatus().isBadRequest();
+        assertThat(github.branches).doesNotContainKey("content/admin");
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void examCsvExportPreviewAndImport() {
+        String csv = client.get().uri("/api/exams/E01/csv").exchange().expectStatus().isOk()
+                .expectBody(String.class).returnResult().getResponseBody();
+        assertThat(csv).startsWith("﻿question,option_a,option_b,option_c,option_d,correct,explanation\r\n");
+
+        String file = "﻿question;option_a;option_b;option_c;option_d;correct;explanation\r\n"
+                + "Which word means hạn chót?;deadline;budget;invoice;agenda;A;deadline = hạn chót\r\n"
+                + "Wrong letter?;a;b;c;d;E;\r\n";
+        Map<String, Object> preview = json(postCsv("/api/exams/E01/csv/preview", file).expectStatus().isOk());
+        assertThat((List<String>) preview.get("row_errors"))
+                .containsExactly("Dòng 3: đáp án đúng phải là A, B, C hoặc D (hoặc 1–4), đang là \"E\"");
+        postCsv("/api/exams/E01/csv/import?sha=" + sha(), file).expectStatus().isBadRequest();
+
+        String good = file.substring(0, file.indexOf("Wrong letter"));
+        Map<String, Object> saved = json(postCsv("/api/exams/E01/csv/import?mode=add&sha=" + sha(), good)
+                .expectStatus().isOk());
+        assertThat((List<String>) saved.get("changes")).containsExactly("+ câu 7 Which word means hạn chót?");
+        assertThat(github.filesAt("content/admin").get("content-data/exams.json")).contains("deadline = hạn chót\"");
+    }
+
+    @Test
+    void brokenRequestsGetAFriendlyMessage() {
+        String body = client.put().uri("/api/exams/E01").header(AdminGuard.REQUESTED_WITH, "learninge-admin")
+                .contentType(MediaType.APPLICATION_JSON).bodyValue("{\"sha\": \"x\", \"lạ\": true}")
+                .exchange().expectStatus().isBadRequest().expectBody(String.class).returnResult().getResponseBody();
+        assertThat(body).contains("Dữ liệu gửi lên không đúng dạng");
     }
 
     @Test
@@ -309,7 +512,7 @@ class AdminApiTest {
                 List.of(Map.of("name", "build", "status", "completed", "conclusion", "failure")));
         String body = client.post().uri("/api/publish").exchange().expectStatus().isEqualTo(409)
                 .expectBody(String.class).returnResult().getResponseBody();
-        assertThat(body).contains("CI báo lỗi");
+        assertThat(body).contains("báo lỗi");
         assertThat(github.branches.get("main")).isEqualTo(properties.revision());
     }
 
