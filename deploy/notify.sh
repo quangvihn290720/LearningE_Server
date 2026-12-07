@@ -9,11 +9,17 @@
 
 NOTIFY_ENV_FILE="${NOTIFY_ENV_FILE:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/.env}"
 
-# Giá trị một biến: môi trường trước, rồi deploy/.env.
+# Giá trị một biến: môi trường trước, rồi deploy/.env. Như Docker Compose: bỏ \r cuối dòng (tệp sửa trên Windows) và
+# cặp nháy bao ngoài.
 setting() {
   local value="${!1:-}"
   if [ -z "$value" ] && [ -f "$NOTIFY_ENV_FILE" ]; then
     value=$(sed -n "s/^$1=//p" "$NOTIFY_ENV_FILE" | tail -1)
+    value=${value%$'\r'}
+    case "$value" in
+      \"*\") value=${value#\"}; value=${value%\"} ;;
+      \'*\') value=${value#\'}; value=${value%\'} ;;
+    esac
   fi
   printf '%s' "$value"
 }
