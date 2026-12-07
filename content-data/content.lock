@@ -17,7 +17,7 @@ deck	T12	1	88721428a90997eb066788bb7ad282d9281f39ce0305923841fef488ae6c4b6e
 deck	T13	1	93894b12385698de19590482f1d77a65da60b6f1bbfee987012b21a89a707f02
 deck	T14	1	a7117aa8a8eebbe39ad5244733290912ebff80b22ff8f4ed672c5404ad1c78cd
 deck	T15	1	a4ab9f614e9b18b36f7f78ab0f71122c9125d8fe4916d1494e8e7e1f4c10e841
-deck	X01	1	37f1b51c37a4d01bf7c1d91852e816aa4474228268f1e73e92dc7d8f0ddbcf6b
+deck	X01	2	1c196d7361bf00dc36964604860706ea050322f9a016f9278e89820406c21c0c
 deck	X02	1	65c2656f7fa6fe60a781571b5736387fdfc4aae29743f2c2b91f333c999a36fb
 deck	X03	1	394be7561fa344b605544136e069e26f593e410665535f1bb971decd08a632f4
 word	J01-0001	こんにちは
@@ -368,6 +368,38 @@ word	X01-0005	postpone
 word	X01-0006	budget
 word	X01-0007	applicant
 word	X01-0008	reimburse
+word	X01-0009	contract
+word	X01-0010	department
+word	X01-0011	employee
+word	X01-0012	employer
+word	X01-0013	interview
+word	X01-0014	salary
+word	X01-0015	promotion
+word	X01-0016	resignation
+word	X01-0017	meeting
+word	X01-0018	agenda
+word	X01-0019	memo
+word	X01-0020	report
+word	X01-0021	client
+word	X01-0022	customer
+word	X01-0023	supplier
+word	X01-0024	purchase
+word	X01-0025	discount
+word	X01-0026	receipt
+word	X01-0027	refund
+word	X01-0028	shipment
+word	X01-0029	delivery
+word	X01-0030	warehouse
+word	X01-0031	inventory
+word	X01-0032	equipment
+word	X01-0033	maintenance
+word	X01-0034	procedure
+word	X01-0035	application
+word	X01-0036	qualification
+word	X01-0037	experience
+word	X01-0038	training
+word	X01-0039	conference
+word	X01-0040	arrangement
 word	X02-0001	significant
 word	X02-0002	increase
 word	X02-0003	decrease
