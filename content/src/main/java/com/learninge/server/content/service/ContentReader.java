@@ -35,12 +35,19 @@ public final class ContentReader {
         List<Language> languages =
                 JSON.readValue(text(directory.resolve("languages.json")), new TypeReference<>() {
                 });
-        ExamFile exams = JSON.readValue(text(directory.resolve("exams.json")), ExamFile.class);
+        ExamFile exams = exams(text(directory.resolve("exams.json")));
         List<DeckFile> decks = new ArrayList<>();
         for (Path file : deckFiles(directory.resolve("decks"))) {
             decks.add(JSON.readValue(text(file), DeckFile.class));
         }
         return new ContentBundle(languages, decks, exams.tests());
+    }
+
+    /**
+     * Nội dung {@code exams.json}.
+     */
+    public static ExamFile exams(String json) {
+        return JSON.readValue(json, ExamFile.class);
     }
 
     private static List<Path> deckFiles(Path directory) {

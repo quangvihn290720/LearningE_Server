@@ -257,6 +257,8 @@ class ContentFilesTest {
             exams.json | "version": 1 | "version": 0 | thiếu version
             exams.json | "exam_tag": "TOEIC" | "exam_tag": null | exam_tag: null
             exams.json | "duration_sec": 600 | "duration_sec": 59 | duration_sec
+            exams.json | "part_label": "Part 5" | "part_label": "Part 5 rất rất rất rất rất rất rất rất dài" | part_label dài quá 40
+            exams.json | "options": ["deadline", | "options": [" deadline", | lựa chọn thừa khoảng trắng
             """)
     void everyContentRuleHasItsOwnMessage(String file, String from, String to, String message)
             throws IOException {

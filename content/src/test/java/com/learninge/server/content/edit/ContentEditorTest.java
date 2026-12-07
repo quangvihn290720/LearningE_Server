@@ -6,6 +6,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.learninge.server.content.domain.ContentBundle;
 import com.learninge.server.content.domain.ContentBundle.Deck;
 import com.learninge.server.content.domain.ContentBundle.DeckFile;
+import com.learninge.server.content.domain.ContentBundle.Exam;
+import com.learninge.server.content.domain.ContentBundle.Question;
 import com.learninge.server.content.domain.ContentBundle.Word;
 import com.learninge.server.content.domain.ContentLock;
 import com.learninge.server.content.service.ContentReader;
@@ -144,6 +146,92 @@ class ContentEditorTest {
         Files.writeString(copy.resolve("decks/T05.json"), saved.deckJson());
 
         assertThat(ContentReader.read(copy).decks()).containsExactly(saved.deck());
+    }
+
+    // --- Đề thi ----------------------------------------------------------------------------------
+
+    private String examsSource() throws IOException {
+        Path directory = Path.of(System.getProperty("content.dir"));
+        return ContentReader.exams(Files.readString(directory.resolve("exams.json"))).source();
+    }
+
+    private static Exam withQuestions(Exam e, List<Question> questions) {
+        return new Exam(e.code(), e.version(), e.examTag(), e.title(), e.partLabel(), e.durationSec(),
+                e.description(), e.sortOrder(), questions, e.retired());
+    }
+
+    private static Question question(String text, int correct) {
+        return new Question(0, null, text, List.of("one", "two", "three", "four"), correct, null, null, null);
+    }
+
+    @Test
+    void writingTheExamsUnchangedGivesTheSameFile() throws IOException {
+        Path directory = Path.of(System.getProperty("content.dir"));
+        assertThat(ContentEditor.examsJson(examsSource(), bundle.exams()))
+                .isEqualTo(Files.readString(directory.resolve("exams.json")));
+    }
+
+    @Test
+    void editingAnExamRenumbersBumpsVersionAndListsEachQuestion() throws IOException {
+        Exam e01 = bundle.exams().getFirst();
+        List<Question> questions = new ArrayList<>(e01.questions());
+        Question removed = questions.removeFirst();
+        Question first = questions.getFirst();
+        questions.set(0, new Question(first.number(), first.passage(), first.question(), first.options(), 3,
+                "Sửa đáp án.", first.deckCode(), first.term()));
+        questions.add(question("Which one is a number?", 0));
+
+        ContentEditor.SavedExam saved = ContentEditor.saveExam(bundle, lock, examsSource(),
+                withQuestions(e01, questions));
+
+        assertThat(saved.exam().version()).isEqualTo(lock.items().get("E01").version() + 1);
+        assertThat(saved.exam().questions()).extracting(Question::number).containsExactly(1, 2, 3, 4, 5, 6);
+        assertThat(saved.changes()).extracting(ContentEditor.Change::toString).containsExactly(
+                "~ câu 1 " + first.question(),
+                "+ câu 6 Which one is a number?",
+                "- câu 1 " + removed.question());
+        assertThat(saved.warnings()).noneMatch(w -> w.contains("bớt"));
+        assertThat(saved.lock().items().get("E01").version()).isEqualTo(saved.exam().version());
+        assertThat(ContentReader.exams(saved.examsJson()).tests()).containsExactly(saved.exam());
+    }
+
+    @Test
+    void removingQuestionsWarnsAboutOldAnswers() throws IOException {
+        Exam e01 = bundle.exams().getFirst();
+        ContentEditor.SavedExam saved = ContentEditor.saveExam(bundle, lock, examsSource(),
+                withQuestions(e01, e01.questions().subList(0, 2)));
+        assertThat(saved.warnings()).anyMatch(w -> w.contains("bớt từ 6 còn 2 câu"));
+        assertThat(saved.changes()).hasSize(4).allMatch(c -> c.kind() == '-');
+    }
+
+    @Test
+    void newExamStartsAtVersionOneAndNeedsAnUnusedCode() throws IOException {
+        Exam e02 = new Exam("E02", 7, "IELTS", "IELTS Reading — Đề 1", "Reading", 1200, null, 2,
+                List.of(question("Pick one", 1)), null);
+        ContentEditor.SavedExam saved = ContentEditor.saveExam(bundle, lock, examsSource(), e02);
+        assertThat(saved.exam().version()).isEqualTo(1);
+        assertThat(saved.exam().questions().getFirst().number()).isEqualTo(1);
+        assertThat(ContentReader.exams(saved.examsJson()).tests()).extracting(Exam::code).containsExactly("E01", "E02");
+
+        for (String code : List.of("T05", "X99", "e02")) {
+            Exam bad = new Exam(code, 1, "IELTS", "x", null, 600, null, 2, List.of(question("Pick", 1)), null);
+            assertThatThrownBy(() -> ContentEditor.saveExam(bundle, lock, "", bad))
+                    .isInstanceOf(ContentEditor.Rejected.class)
+                    .hasMessageContaining("mã đề mới");
+        }
+    }
+
+    @Test
+    void invalidOrUnchangedExamsAreRejected() throws IOException {
+        Exam e01 = bundle.exams().getFirst();
+        assertThatThrownBy(() -> ContentEditor.saveExam(bundle, lock, examsSource(), e01))
+                .hasMessageContaining("không có gì thay đổi");
+
+        Question broken = new Question(0, null, "Thiếu lựa chọn", null, 0, null, null, null);
+        assertThatThrownBy(() -> ContentEditor.saveExam(bundle, lock, examsSource(),
+                withQuestions(e01, List.of(broken))))
+                .isInstanceOfSatisfying(ContentEditor.Rejected.class,
+                        e -> assertThat(e.errors()).anyMatch(m -> m.contains("phải có 4 lựa chọn")));
     }
 
     private ContentBundle replace(DeckFile changed) {
