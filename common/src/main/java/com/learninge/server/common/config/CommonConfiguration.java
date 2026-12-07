@@ -2,6 +2,7 @@ package com.learninge.server.common.config;
 
 import com.learninge.server.common.grpc.InternalChannels;
 import com.learninge.server.common.grpc.InternalClientInterceptor;
+import com.learninge.server.common.notify.NotifyConfiguration;
 import com.learninge.server.common.ops.BackgroundTasks;
 import io.grpc.netty.NettyServerBuilder;
 
@@ -14,6 +15,7 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.boot.grpc.server.autoconfigure.GrpcServerExecutorProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Import;
 import org.springframework.grpc.server.ServerBuilderCustomizer;
 
 /**
@@ -21,6 +23,7 @@ import org.springframework.grpc.server.ServerBuilderCustomizer;
  */
 @Configuration(proxyBeanMethods = false)
 @EnableConfigurationProperties(LearningeProperties.class)
+@Import(NotifyConfiguration.class)
 public class CommonConfiguration {
 
     @Bean
