@@ -16,11 +16,25 @@ public final class HttpWebhookSender implements WebhookSender {
     static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(3);
     static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(5);
 
-    private final HttpClient http =
-            HttpClient.newBuilder()
+    /**
+     * Dựng ở lần gửi đầu: HttpClient mở ngay một luồng SelectorManager, mà mỗi context (7 trong chế độ gộp, máy 1 GB)
+     * đều có một bộ gửi dù chưa cấu hình webhook.
+     */
+    private HttpClient http;
+
+    synchronized HttpClient client() {
+        if (http == null) {
+            http = HttpClient.newBuilder()
                     .connectTimeout(CONNECT_TIMEOUT)
                     .followRedirects(HttpClient.Redirect.NEVER)
                     .build();
+        }
+        return http;
+    }
+
+    synchronized boolean started() {
+        return http != null;
+    }
 
     @Override
     public void send(String url, String text) throws IOException, InterruptedException {
@@ -30,7 +44,7 @@ public final class HttpWebhookSender implements WebhookSender {
                         .header("content-type", "application/json")
                         .POST(HttpRequest.BodyPublishers.ofString(body(text), StandardCharsets.UTF_8))
                         .build();
-        int status = http.send(request, HttpResponse.BodyHandlers.discarding()).statusCode();
+        int status = client().send(request, HttpResponse.BodyHandlers.discarding()).statusCode();
         if (status < 200 || status >= 300) {
             throw new IOException("webhook trả HTTP " + status);
         }

@@ -78,4 +78,22 @@ class BatchingTest {
             clock.advance(Duration.ofSeconds(31));
         }
     }
+
+    @Test
+    void requeuedCountIsRetriedWithoutWaitingAgain() {
+        CountBatch trailing = new CountBatch(Duration.ofMinutes(30), false);
+        trailing.add(2, clock.instant());
+        clock.advance(Duration.ofMinutes(30));
+        assertThat(trailing.poll(clock.instant())).isEqualTo(2);
+        trailing.requeue(2);
+        trailing.add(1, clock.instant());
+        clock.advance(Duration.ofMinutes(1));
+        assertThat(trailing.poll(clock.instant())).isEqualTo(3);
+
+        CountBatch leading = new CountBatch(Duration.ofMinutes(10), true);
+        leading.add(1, clock.instant());
+        assertThat(leading.poll(clock.instant())).isEqualTo(1);
+        leading.requeue(1);
+        assertThat(leading.poll(clock.instant())).isEqualTo(1);
+    }
 }

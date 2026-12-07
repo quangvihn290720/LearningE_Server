@@ -31,6 +31,15 @@ public final class ContentImporter {
     public record Result(long contentVersion, List<String> changed) {
     }
 
+    /**
+     * Nội dung không hợp lệ; thông điệp chỉ nói về nội dung (mã bộ, đề, lỗi), đưa cho người vận hành được.
+     */
+    public static final class Invalid extends IllegalArgumentException {
+        Invalid(String message) {
+            super(message);
+        }
+    }
+
     private final ContentStore store;
     private final MongoSchema schema;
     private final MongoDatabase database;
@@ -126,7 +135,7 @@ public final class ContentImporter {
 
     private static void failIfAny(List<String> errors) {
         if (!errors.isEmpty()) {
-            throw new IllegalArgumentException(
+            throw new Invalid(
                     "Nội dung không hợp lệ, chưa ghi gì:\n - " + String.join("\n - ", errors));
         }
     }

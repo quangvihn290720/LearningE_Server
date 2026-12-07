@@ -22,7 +22,10 @@ import org.junit.jupiter.api.Test;
  * N-02, N-04: gộp, không lặp, ngưỡng; và không tin nào mang dữ liệu người dùng.
  */
 class DevAlertsTest {
-    private static final String HMAC = "0123456789abcdef0123456789abcdef";
+    /**
+     * Không phải hex, để bộ che chuỗi hex của DevNotifier không che hộ: kiểm chính DevAlerts không đưa nó vào tin.
+     */
+    private static final String HMAC = "nguoi-dung-bi-mat-khong-duoc-lo";
     private static final String ALERT = "https://alert.example/hook";
     private static final String NOTIFY = "https://notify.example/hook";
 
@@ -157,8 +160,47 @@ class DevAlertsTest {
         assertThat(alerts).isNotEmpty();
         assertThat(notices).isNotEmpty();
         for (String message : all) {
-            assertThat(message).doesNotContain(HMAC, "@").doesNotContainPattern("[0-9a-f]{16,}")
-                    .doesNotContainPattern("\\d+\\.\\d+\\.\\d+\\.\\d+");
+            assertThat(message).doesNotContain(HMAC, "nguoi-dung", "[ẩn]", "@");
         }
+    }
+
+    @Test
+    void failedLoginsFromABacklogDoNotLookLikeABurst() {
+        DevAlerts dev = alerts(false);
+        long fiveMinutesAgo = clock.millis() - Duration.ofMinutes(5).toMillis();
+        for (int i = 0; i < 50; i++) {
+            dev.onRecorded(failed().toBuilder().setCreatedAtMs(fiveMinutesAgo + i * 1000L).build());
+        }
+        assertThat(alerts).isEmpty();
+        for (int i = 0; i < 21; i++) {
+            dev.onRecorded(failed().toBuilder().setCreatedAtMs(clock.millis() - 60_000).build());
+        }
+        assertThat(alerts).hasSize(1);
+    }
+
+    @Test
+    void countsRefusedBySenderAreKeptForTheNextTry() {
+        boolean[] full = {true};
+        DevNotifier flaky = new DevNotifier(ALERT, NOTIFY, "prod",
+                (url, text) -> (url.equals(ALERT) ? alerts : notices).add(text), clock, task -> {
+                    if (full[0]) {
+                        throw new java.util.concurrent.RejectedExecutionException();
+                    }
+                    task.run();
+                });
+        DevAlerts dev = new DevAlerts(flaky, clock, 20, true, () -> 9);
+        dev.onRecorded(locked());
+        dev.onRecorded(registered());
+        dev.onRecorded(registered());
+        clock.advance(Duration.ofMinutes(30));
+        dev.tick();
+        assertThat(alerts).isEmpty();
+        assertThat(notices).isEmpty();
+
+        full[0] = false;
+        clock.advance(Duration.ofMinutes(1));
+        dev.tick();
+        assertThat(alerts).singleElement().asString().contains("1 tài khoản bị khóa");
+        assertThat(notices).singleElement().asString().contains("+2 tài khoản mới");
     }
 }

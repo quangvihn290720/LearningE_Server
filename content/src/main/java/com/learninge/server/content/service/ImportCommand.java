@@ -60,9 +60,14 @@ public final class ImportCommand implements OpsCommand {
                 + " bộ/đề đổi: " + listed + "). App tải về ở lần mở tới.";
     }
 
+    /**
+     * Chỉ lỗi kiểm nội dung mới kèm thông điệp; lỗi khác (MongoDB, đọc tệp) chỉ kèm tên lớp, vì thông điệp có thể chứa
+     * địa chỉ, đường dẫn hay tài khoản kết nối.
+     */
     static String failed(RuntimeException e) {
-        String detail = String.valueOf(e.getMessage()).lines().limit(MAX_ERROR_LINES)
-                .collect(Collectors.joining("\n"));
+        String detail = e instanceof ContentImporter.Invalid
+                ? String.valueOf(e.getMessage()).lines().limit(MAX_ERROR_LINES).collect(Collectors.joining("\n"))
+                : e.getClass().getSimpleName() + ", xem log của lệnh nạp";
         return "Nội dung: nạp LỖI, server vẫn giữ bản cũ.\n" + detail;
     }
 }

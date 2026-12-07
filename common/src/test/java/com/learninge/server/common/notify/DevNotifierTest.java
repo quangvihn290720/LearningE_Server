@@ -97,4 +97,73 @@ class DevNotifierTest {
         notifier.close();
         assertThat(delivered).containsExactly("LearningE: một");
     }
+
+    @Test
+    void noUrlMeansNoHttpClientAndNoThread() {
+        long before = devNotifyThreads();
+        HttpWebhookSender sender = new HttpWebhookSender();
+        DevNotifier notifier = new DevNotifier(null, "", "prod", sender, clock);
+        assertThat(notifier.send(Channel.ALERT, "a", "x")).isFalse();
+        assertThat(notifier.send(Channel.NOTIFY, "b", "x")).isFalse();
+        assertThat(sender.started()).isFalse();
+        assertThat(devNotifyThreads()).isEqualTo(before);
+        notifier.close();
+    }
+
+    @Test
+    void configurationBuildsAnIdleNotifierWithoutUrl() {
+        long before = devNotifyThreads();
+        DevNotifier notifier = new NotifyConfiguration().devNotifier(
+                new NotifyProperties(null, null, "dev", "off", 20, 10),
+                new org.springframework.beans.factory.support.DefaultListableBeanFactory()
+                        .getBeanProvider(java.time.Clock.class));
+        assertThat(notifier.enabled(Channel.ALERT)).isFalse();
+        assertThat(devNotifyThreads()).isEqualTo(before);
+    }
+
+    private static long devNotifyThreads() {
+        return Thread.getAllStackTraces().keySet().stream().filter(t -> t.getName().equals("dev-notify")).count();
+    }
+
+    @Test
+    void refusedByAFullQueueDoesNotCountAsSent() {
+        List<Runnable> queued = new ArrayList<>();
+        boolean[] full = {true};
+        DevNotifier notifier = new DevNotifier(ALERT, null, "", recording, clock, task -> {
+            if (full[0]) {
+                throw new java.util.concurrent.RejectedExecutionException();
+            }
+            queued.add(task);
+        });
+        assertThat(notifier.send(Channel.ALERT, "auth.locked", "1")).isFalse();
+        full[0] = false;
+        assertThat(notifier.send(Channel.ALERT, "auth.locked", "2")).isTrue();
+        assertThat(queued).hasSize(1);
+    }
+
+    @Test
+    void formatIsNullSafeAndNeverSplitsAnEmoji() {
+        DevNotifier notifier = notifier(ALERT, null);
+        assertThat(notifier.format(null)).isEqualTo("LearningE prod: ");
+        String prefix = "LearningE prod: ";
+        String text = "x".repeat(DevNotifier.MAX_LENGTH - 2 - prefix.length()) + "😀😀😀";
+        String cut = notifier.format(text);
+        assertThat(cut).endsWith("…").hasSizeLessThanOrEqualTo(DevNotifier.MAX_LENGTH);
+        assertThat(Character.isHighSurrogate(cut.charAt(cut.length() - 2))).isFalse();
+    }
+
+    @Test
+    void masksIpv6AndUuidButKeepsTimes() {
+        String text = DevNotifier.scrub("từ 2001:db8:85a3:0:0:8a2e:370:7334 và fe80::1 và ::1, người "
+                + "aaaaaaaa-0000-4000-8000-000000000001, lúc 08:00:00");
+        assertThat(text).doesNotContain("2001:db8", "fe80", "::1", "aaaaaaaa-0000").contains("lúc 08:00:00");
+    }
+
+    @Test
+    void signupsSettingAcceptsOnlyClearYes() {
+        assertThat(new NotifyProperties(null, null, null, "on", 20, 10).signupsOn()).isTrue();
+        assertThat(new NotifyProperties(null, null, null, " TRUE ", 20, 10).signupsOn()).isTrue();
+        assertThat(new NotifyProperties(null, null, null, "bật", 20, 10).signupsOn()).isFalse();
+        assertThat(new NotifyProperties(null, null, null, null, 20, 10).signupsOn()).isFalse();
+    }
 }

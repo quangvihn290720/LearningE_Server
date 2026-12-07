@@ -24,10 +24,6 @@ public class AdminAlerts {
         this.failures = new BurstDetector(failureThreshold, WINDOW);
     }
 
-    static AdminAlerts disabled() {
-        return new AdminAlerts(DevNotifier.disabled(), Clock.systemUTC(), 10);
-    }
-
     void loginFailed() {
         if (notifier.enabled(Channel.ALERT) && failures.record(clock.instant())) {
             notifier.send(Channel.ALERT, "admin.login_failed", String.format(

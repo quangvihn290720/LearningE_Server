@@ -86,7 +86,7 @@ public class InsightServiceConfig {
     @Bean
     DevAlerts devAlerts(DevNotifier notifier, NotifyProperties notify, AnalyticsStore analytics, Clock clock,
                         BackgroundTasks tasks) {
-        DevAlerts alerts = new DevAlerts(notifier, clock, notify.loginFailures(), notify.signups(),
+        DevAlerts alerts = new DevAlerts(notifier, clock, notify.loginFailures(), notify.signupsOn(),
                 () -> analytics.count(VnTime.date(clock.millis()).toString(), "new_users"));
         tasks.every("dev-alerts", Duration.ofMinutes(1), alerts::tick);
         return alerts;

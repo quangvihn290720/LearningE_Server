@@ -21,6 +21,11 @@ public final class DevAlerts {
      * Sự kiện cũ hơn (outbox dồn rồi mới tới, gửi lại) không còn là "ngay", không báo.
      */
     static final Duration STALE = Duration.ofMinutes(30);
+    /**
+     * Sai mật khẩu đếm theo lúc nhận, nên chỉ nhận sự kiện vừa xảy ra: một đợt outbox dồn tới cùng lúc không được
+     * thành "dồn dập" giả.
+     */
+    static final Duration LOGIN_FAILURE_FRESH = Duration.ofMinutes(2);
     static final Duration SECURITY_WINDOW = Duration.ofMinutes(10);
     static final Duration SIGNUP_WINDOW = Duration.ofMinutes(30);
 
@@ -60,7 +65,8 @@ public final class DevAlerts {
                 }
             }
             case AUTH_LOGIN_FAILED -> {
-                if (notifier.enabled(Channel.ALERT) && loginFailures.record(now)) {
+                boolean fresh = now.toEpochMilli() - event.getCreatedAtMs() <= LOGIN_FAILURE_FRESH.toMillis();
+                if (fresh && notifier.enabled(Channel.ALERT) && loginFailures.record(now)) {
                     notifier.send(Channel.ALERT, "auth.login_failed", String.format(
                             "Bảo mật: sai mật khẩu dồn dập, hơn %d lần trong %d phút (cả hệ thống)",
                             loginFailures.threshold(), SECURITY_WINDOW.toMinutes()));
@@ -84,22 +90,25 @@ public final class DevAlerts {
         Instant now = clock.instant();
         flushLocks(now);
         long count = newUsers.poll(now);
-        if (count > 0) {
-            notifier.send(Channel.NOTIFY, "user.registered", String.format(
-                    "+%d tài khoản mới trong %d phút (hôm nay: %d)",
-                    count, SIGNUP_WINDOW.toMinutes(), signupsToday.getAsLong()));
+        if (count > 0 && !notifier.send(Channel.NOTIFY, "user.registered", String.format(
+                "+%d tài khoản mới trong %d phút (hôm nay: %d)",
+                count, SIGNUP_WINDOW.toMinutes(), signupsToday.getAsLong()))) {
+            newUsers.requeue(count);
         }
     }
 
     private void flushLocks(Instant now) {
         long count = locks.poll(now);
-        if (count == 1) {
-            notifier.send(Channel.ALERT, "auth.locked",
-                    "Bảo mật: 1 tài khoản bị khóa tạm vì thử mật khẩu sai nhiều lần (auth.locked)");
-        } else if (count > 1) {
-            notifier.send(Channel.ALERT, "auth.locked", String.format(
-                    "Bảo mật: %d lần khóa tài khoản vì thử mật khẩu sai nhiều lần trong %d phút qua (auth.locked)",
-                    count, SECURITY_WINDOW.toMinutes()));
+        if (count == 0) {
+            return;
+        }
+        String text = count == 1
+                ? "Bảo mật: 1 tài khoản bị khóa tạm vì thử mật khẩu sai nhiều lần (auth.locked)"
+                : String.format(
+                        "Bảo mật: %d lần khóa tài khoản vì thử mật khẩu sai nhiều lần trong %d phút qua (auth.locked)",
+                        count, SECURITY_WINDOW.toMinutes());
+        if (!notifier.send(Channel.ALERT, "auth.locked", text)) {
+            locks.requeue(count);
         }
     }
 }

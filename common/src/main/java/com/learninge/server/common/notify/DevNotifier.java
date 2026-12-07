@@ -27,7 +27,7 @@ import org.slf4j.LoggerFactory;
  * </ul>
  * Luật: không URL thì không gửi gì; mỗi loại tối đa một tin trong {@link #MIN_INTERVAL}; gửi trên luồng riêng, lỗi chỉ
  * ghi log mức WARN (ERROR sẽ làm {@code check.sh} báo động) và không bao giờ ném ra cho người gọi. Chỉ gửi số đếm: lớp
- * này còn che email, IP và chuỗi hex dài phòng khi lọt vào.
+ * này còn che email, IP (v4, v6), UUID và chuỗi hex dài phòng khi lọt vào.
  */
 public final class DevNotifier implements AutoCloseable {
     private static final Logger log = LoggerFactory.getLogger(DevNotifier.class);
@@ -38,6 +38,11 @@ public final class DevNotifier implements AutoCloseable {
     private static final Duration CLOSE_WAIT = Duration.ofSeconds(10);
     private static final Pattern EMAIL = Pattern.compile("[^\\s@]+@[^\\s@]+\\.[^\\s@]+");
     private static final Pattern IPV4 = Pattern.compile("\\b\\d{1,3}(\\.\\d{1,3}){3}\\b");
+    private static final Pattern IPV6 = Pattern.compile(
+            "(?i)(?<![\\w:])(?:(?:[0-9a-f]{1,4}:){7}[0-9a-f]{1,4}"
+                    + "|(?:[0-9a-f]{1,4}(?::[0-9a-f]{1,4})*)?::(?:[0-9a-f]{1,4}(?::[0-9a-f]{1,4})*)?)(?![\\w:])");
+    private static final Pattern UUID = Pattern.compile(
+            "(?i)\\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\b");
     private static final Pattern LONG_HEX = Pattern.compile("\\b[0-9a-fA-F]{24,}\\b");
 
     public enum Channel {
@@ -116,6 +121,10 @@ public final class DevNotifier implements AutoCloseable {
             executor.execute(() -> deliver(url, type, message));
             return true;
         } catch (RejectedExecutionException full) {
+            // Chưa gửi thì không tính là đã gửi: lần sau còn cơ hội.
+            synchronized (lastSent) {
+                lastSent.remove(type, now);
+            }
             log.warn("dev_notify_dropped type={} reason=queue_full", type);
             return false;
         }
@@ -134,13 +143,21 @@ public final class DevNotifier implements AutoCloseable {
     }
 
     String format(String text) {
-        String clean = scrub(text.strip());
-        String message = "LearningE" + label + ": " + clean;
-        return message.length() <= MAX_LENGTH ? message : message.substring(0, MAX_LENGTH - 1) + "…";
+        String message = "LearningE" + label + ": " + scrub(text == null ? "" : text.strip());
+        if (message.length() <= MAX_LENGTH) {
+            return message;
+        }
+        int cut = MAX_LENGTH - 1;
+        if (Character.isHighSurrogate(message.charAt(cut - 1))) {
+            cut--; // không cắt đôi một ký tự (emoji)
+        }
+        return message.substring(0, cut) + "…";
     }
 
     static String scrub(String text) {
         String out = EMAIL.matcher(text).replaceAll("[ẩn]");
+        out = UUID.matcher(out).replaceAll("[ẩn]");
+        out = IPV6.matcher(out).replaceAll("[ẩn]");
         out = IPV4.matcher(out).replaceAll("[ẩn]");
         return LONG_HEX.matcher(out).replaceAll("[ẩn]");
     }

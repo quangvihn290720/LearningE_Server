@@ -15,6 +15,8 @@ public final class CountBatch {
     private long pending;
     private Instant firstPending;
     private Instant lastFlush;
+    private Instant polledFirst;
+    private Instant flushBeforePoll;
 
     public CountBatch(Duration window, boolean leading) {
         this.window = window;
@@ -45,10 +47,28 @@ public final class CountBatch {
             return 0;
         }
         long count = pending;
+        polledFirst = firstPending;
+        flushBeforePoll = lastFlush;
         pending = 0;
         firstPending = null;
         lastFlush = now;
         return count;
+    }
+
+    /**
+     * Trả lại số vừa lấy ở {@link #poll} khi tin không gửi được (hàng đợi đầy, vừa gửi cùng loại): không mất số đếm,
+     * lần {@code poll} sau thử lại như chưa từng lấy.
+     */
+    public synchronized void requeue(long count) {
+        if (count <= 0) {
+            return;
+        }
+        if (polledFirst != null && (firstPending == null || polledFirst.isBefore(firstPending))) {
+            firstPending = polledFirst;
+        }
+        pending += count;
+        lastFlush = flushBeforePoll;
+        polledFirst = null;
     }
 
     public Duration window() {

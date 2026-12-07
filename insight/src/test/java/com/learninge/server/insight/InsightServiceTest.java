@@ -273,6 +273,11 @@ class InsightServiceTest {
             log(entry(U).toBuilder().setCode(code).setTsMs(clock.millis() - 43_200_000L).build());
         }
         log(entry(U).toBuilder().setCode(14).build()); // hôm nay, không tính
+        // Ranh giới ngày theo giờ Việt Nam (UTC+7), không theo UTC.
+        log(entry(U).toBuilder().setCode(14).setTsMs(at("2026-11-11T23:00:00Z")).build()); // 06:00 ngày 12: tính
+        log(entry(U).toBuilder().setCode(14).setTsMs(at("2026-11-11T17:00:00Z")).build()); // 00:00 ngày 12: tính
+        log(entry(U).toBuilder().setCode(14).setTsMs(at("2026-11-11T16:59:59Z")).build()); // 23:59 ngày 11: không
+        log(entry(U).toBuilder().setCode(14).setTsMs(at("2026-11-12T23:30:00Z")).build()); // 06:30 ngày 13: không
 
         List<String> sent = new ArrayList<>();
         var notifier = new com.learninge.server.common.notify.DevNotifier(
@@ -290,8 +295,12 @@ class InsightServiceTest {
         assertThat(sent.getFirst())
                 .startsWith("LearningE test: Bản tin ngày 12/11/2026")
                 .contains("Tài khoản: +1 mới, 1 đã xóa", "Người học hoạt động: 2", "Thẻ đã ôn: 10, quiz: 2",
-                        "XP: 15", "Lỗi máy chủ (lời gọi từ app): 2")
+                        "XP: 15", "Lỗi máy chủ (lời gọi từ app): 4")
                 .doesNotContain(U, V);
         assertThat(bytes.toString(java.nio.charset.StandardCharsets.UTF_8)).contains("Bản tin ngày 12/11/2026");
+    }
+
+    private static long at(String instant) {
+        return java.time.Instant.parse(instant).toEpochMilli();
     }
 }
