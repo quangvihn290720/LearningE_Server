@@ -96,6 +96,17 @@ public final class AuditStore {
                 .into(new ArrayList<>());
     }
 
+    /**
+     * Số lời gọi từ app bị lỗi phía máy chủ trong {@code [from, to)}.
+     */
+    public long serverErrors(Instant from, Instant to) {
+        return requests.countDocuments(
+                Filters.and(
+                        Filters.gte("ts", Date.from(from)),
+                        Filters.lt("ts", Date.from(to)),
+                        Filters.in("code", SERVER_ERRORS)));
+    }
+
     private static Document count(Document condition) {
         return new Document("$sum", new Document("$cond", List.of(condition, 1, 0)));
     }

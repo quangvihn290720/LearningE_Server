@@ -78,7 +78,8 @@ class DevNotifierTest {
 
     @Test
     void scrubsIdentifiersThatSlipIn() {
-        String text = DevNotifier.scrub("a@b.vn từ 203.0.113.7, hmac 0123456789abcdef0123456789abcdef, lúc 08:00, PR #12");
+        String text = DevNotifier.scrub(
+                "a@b.vn từ 203.0.113.7, hmac 0123456789abcdef0123456789abcdef, lúc 08:00, PR #12");
         assertThat(text).doesNotContain("a@b.vn", "203.0.113.7", "0123456789abcdef").contains("08:00", "PR #12");
     }
 

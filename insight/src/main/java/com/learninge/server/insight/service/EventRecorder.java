@@ -12,19 +12,25 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 import org.bson.Document;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Ghi nhật ký và cộng số liệu. Chỉ cộng khi dòng nhật ký được chèn mới, nên gửi trùng không đếm hai
  * lần.
  */
 public final class EventRecorder {
+    private static final Logger log = LoggerFactory.getLogger(EventRecorder.class);
+
     private final AuditStore audit;
     private final AnalyticsStore analytics;
+    private final DevAlerts alerts;
     private final Clock clock;
 
-    public EventRecorder(AuditStore audit, AnalyticsStore analytics, Clock clock) {
+    public EventRecorder(AuditStore audit, AnalyticsStore analytics, DevAlerts alerts, Clock clock) {
         this.audit = audit;
         this.analytics = analytics;
+        this.alerts = alerts;
         this.clock = clock;
     }
 
@@ -40,6 +46,11 @@ public final class EventRecorder {
         }
         if (audit.insertIfNew(auditDocument(event, userHmac))) {
             count(event, userHmac, now);
+            try {
+                alerts.onRecorded(event);
+            } catch (RuntimeException e) {
+                log.warn("dev_alerts_failed type={}", event.getType(), e);
+            }
         }
     }
 
@@ -66,7 +77,8 @@ public final class EventRecorder {
                 }
                 analytics.add(p.getDate(), increments, now);
             }
-            case USER_PROFILE_CHANGED, USER_DELETED, PAYLOAD_NOT_SET -> {
+            case USER_DELETED -> analytics.add(eventDate, Map.of("deleted_users", 1), now);
+            case USER_PROFILE_CHANGED, PAYLOAD_NOT_SET -> {
                 // chỉ cần dòng nhật ký
             }
         }

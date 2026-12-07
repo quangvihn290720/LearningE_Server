@@ -58,10 +58,10 @@ public final class DevNotifier implements AutoCloseable {
     }
 
     /**
-     * @param executor nơi chạy việc gửi; {@code null} là một luồng nền với hàng đợi có trần
+     * @param executor nơi gửi; {@code null} là một luồng nền, hàng đợi có trần (test: {@code Runnable::run})
      */
-    DevNotifier(String alertUrl, String notifyUrl, String label, WebhookSender sender, Clock clock,
-                Executor executor) {
+    public DevNotifier(String alertUrl, String notifyUrl, String label, WebhookSender sender, Clock clock,
+                       Executor executor) {
         this.alertUrl = valid(alertUrl, "ALERT_WEBHOOK_URL");
         String notify = valid(notifyUrl, "NOTIFY_WEBHOOK_URL");
         this.notifyUrl = notify != null ? notify : this.alertUrl;
