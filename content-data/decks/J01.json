@@ -1,7 +1,7 @@
 {
   "deck": {
     "code": "J01",
-    "version": 2,
+    "version": 3,
     "name": "Tiếng Nhật — Chào hỏi",
     "name_en": "Japanese: greetings & basics",
     "description": "20 từ và cụm từ tiếng Nhật cơ bản dùng trong chào hỏi hằng ngày",
@@ -23,7 +23,7 @@
     {"uid": "J01-0008", "term": "こんばんは", "reading": "こんばんは (konbanwa)", "pos": "cụm từ", "meaning": "chào buổi tối", "example": "こんばんは、お元気ですか。", "example_translation": "Chào buổi tối, bạn khỏe không?"},
     {"uid": "J01-0009", "term": "さようなら", "reading": "さようなら (sayounara)", "pos": "cụm từ", "meaning": "tạm biệt", "example": "また明日、さようなら。", "example_translation": "Hẹn gặp ngày mai, tạm biệt."},
     {"uid": "J01-0010", "term": "おやすみなさい", "reading": "おやすみなさい (oyasuminasai)", "pos": "cụm từ", "meaning": "chúc ngủ ngon", "example": "もう遅いので、おやすみなさい。", "example_translation": "Khuya rồi, chúc ngủ ngon."},
-    {"uid": "J01-0011", "term": "すみません", "reading": "すみません (sumimasen)", "pos": "cụm từ", "meaning": "xin lỗi, làm ơn", "example": "すみません、駅はどこですか。", "example_translation": "Xin lỗi, nhà ga ở đâu ạ?"},
+    {"uid": "J01-0011", "term": "すみません", "reading": "すみません (sumimasen)", "pos": "cụm từ", "meaning": "xin lỗi (khi gọi ai), cho hỏi", "example": "すみません、駅はどこですか。", "example_translation": "Xin lỗi, nhà ga ở đâu ạ?"},
     {"uid": "J01-0012", "term": "ごめんなさい", "reading": "ごめんなさい (gomennasai)", "pos": "cụm từ", "meaning": "tôi xin lỗi", "example": "遅れてごめんなさい。", "example_translation": "Xin lỗi vì tôi đến muộn."},
     {"uid": "J01-0013", "term": "はじめまして", "reading": "はじめまして (hajimemashite)", "pos": "cụm từ", "meaning": "rất vui được làm quen", "example": "はじめまして、ナムです。", "example_translation": "Rất vui được làm quen, tôi là Nam."},
     {"uid": "J01-0014", "term": "お願いします", "reading": "おねがいします (onegaishimasu)", "pos": "cụm từ", "meaning": "làm ơn, nhờ bạn", "example": "コーヒーをお願いします。", "example_translation": "Làm ơn cho tôi một ly cà phê."},

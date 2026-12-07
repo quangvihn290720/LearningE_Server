@@ -1,7 +1,7 @@
 {
   "deck": {
     "code": "X01",
-    "version": 2,
+    "version": 3,
     "name": "Từ vựng TOEIC",
     "name_en": "TOEIC vocabulary",
     "description": "Từ thông dụng trong công việc văn phòng, kinh doanh và thư tín",
@@ -33,8 +33,8 @@
     {"uid": "X01-0018", "term": "agenda", "reading": "/əˈdʒendə/", "pos": "danh từ", "meaning": "chương trình họp", "example": "Please read the agenda before the meeting.", "example_translation": "Vui lòng đọc chương trình họp trước cuộc họp."},
     {"uid": "X01-0019", "term": "memo", "reading": "/ˈmemoʊ/", "pos": "danh từ", "meaning": "bản ghi nhớ", "example": "The manager sent a memo about the new policy.", "example_translation": "Người quản lý đã gửi bản ghi nhớ về chính sách mới."},
     {"uid": "X01-0020", "term": "report", "reading": "/rɪˈpɔːrt/", "pos": "danh từ", "meaning": "báo cáo", "example": "The report is due on Friday.", "example_translation": "Báo cáo phải nộp vào thứ Sáu."},
-    {"uid": "X01-0021", "term": "client", "reading": "/ˈklaɪənt/", "pos": "danh từ", "meaning": "khách hàng", "example": "The client approved the design.", "example_translation": "Khách hàng đã phê duyệt thiết kế."},
-    {"uid": "X01-0022", "term": "customer", "reading": "/ˈkʌstəmər/", "pos": "danh từ", "meaning": "khách hàng", "example": "A customer can return a product within 30 days.", "example_translation": "Khách hàng có thể trả lại sản phẩm trong vòng 30 ngày."},
+    {"uid": "X01-0021", "term": "client", "reading": "/ˈklaɪənt/", "pos": "danh từ", "meaning": "khách hàng (dùng dịch vụ), thân chủ", "example": "The client approved the design.", "example_translation": "Khách hàng đã phê duyệt thiết kế."},
+    {"uid": "X01-0022", "term": "customer", "reading": "/ˈkʌstəmər/", "pos": "danh từ", "meaning": "khách hàng (người mua hàng)", "example": "A customer can return a product within 30 days.", "example_translation": "Khách hàng có thể trả lại sản phẩm trong vòng 30 ngày."},
     {"uid": "X01-0023", "term": "supplier", "reading": "/səˈplaɪər/", "pos": "danh từ", "meaning": "nhà cung cấp", "example": "We found a cheaper supplier for paper.", "example_translation": "Chúng tôi đã tìm được nhà cung cấp giấy rẻ hơn."},
     {"uid": "X01-0024", "term": "purchase", "reading": "/ˈpɜːrtʃəs/", "pos": "danh từ", "meaning": "việc mua hàng", "example": "Keep the receipt as proof of purchase.", "example_translation": "Giữ biên lai làm bằng chứng mua hàng."},
     {"uid": "X01-0025", "term": "discount", "reading": "/ˈdɪskaʊnt/", "pos": "danh từ", "meaning": "giảm giá", "example": "We received a ten percent discount.", "example_translation": "Chúng tôi được giảm giá mười phần trăm."},

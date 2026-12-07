@@ -1,7 +1,7 @@
 {
   "deck": {
     "code": "T14",
-    "version": 2,
+    "version": 3,
     "name": "Du lịch",
     "name_en": "Travel",
     "description": "Từ vựng B1 về sân bay, khách sạn và hành trình du lịch",
@@ -19,7 +19,7 @@
     {"uid": "T14-0004", "term": "boarding pass", "reading": "/ˈbɔːrdɪŋ pæs/", "pos": "danh từ", "meaning": "thẻ lên máy bay", "example": "Show your boarding pass at gate twelve.", "example_translation": "Xuất trình thẻ lên máy bay tại cổng mười hai."},
     {"uid": "T14-0005", "term": "luggage", "reading": "/ˈlʌɡɪdʒ/", "pos": "danh từ", "meaning": "hành lý", "example": "Do not leave your luggage unattended.", "example_translation": "Đừng để hành lý của bạn không có người trông."},
     {"uid": "T14-0006", "term": "customs", "reading": "/ˈkʌstəmz/", "pos": "danh từ", "meaning": "hải quan", "example": "We went through customs after landing.", "example_translation": "Chúng tôi qua cửa hải quan sau khi hạ cánh."},
-    {"uid": "T14-0007", "term": "departure", "reading": "/dɪˈpɑːrtʃər/", "pos": "danh từ", "meaning": "giờ khởi hành", "example": "The departure time is seven thirty.", "example_translation": "Giờ khởi hành là bảy giờ ba mươi."},
+    {"uid": "T14-0007", "term": "departure", "reading": "/dɪˈpɑːrtʃər/", "pos": "danh từ", "meaning": "sự khởi hành", "example": "The departure time is seven thirty.", "example_translation": "Giờ khởi hành là bảy giờ ba mươi."},
     {"uid": "T14-0008", "term": "arrival", "reading": "/əˈraɪvl/", "pos": "danh từ", "meaning": "sự đến nơi", "example": "Our arrival in Tokyo was right on time.", "example_translation": "Chúng tôi đến Tokyo vừa đúng giờ."},
     {"uid": "T14-0009", "term": "delay", "reading": "/dɪˈleɪ/", "pos": "danh từ", "meaning": "sự chậm trễ, hoãn", "example": "Bad weather caused a two-hour delay.", "example_translation": "Thời tiết xấu gây ra sự chậm trễ hai giờ."},
     {"uid": "T14-0010", "term": "reservation", "reading": "/ˌrezərˈveɪʃn/", "pos": "danh từ", "meaning": "sự đặt chỗ trước", "example": "I have a hotel reservation under my name.", "example_translation": "Tôi đã đặt phòng khách sạn theo tên mình."},

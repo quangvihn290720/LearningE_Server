@@ -1,7 +1,7 @@
 {
   "deck": {
     "code": "T13",
-    "version": 1,
+    "version": 2,
     "name": "Công việc & nghề nghiệp",
     "name_en": "Work & Jobs",
     "description": "Từ vựng B1 về nghề nghiệp, nơi làm việc và phỏng vấn",
@@ -24,14 +24,14 @@
     {"uid": "T13-0009", "term": "responsibility", "reading": "/rɪˌspɑːnsəˈbɪləti/", "pos": "danh từ", "meaning": "trách nhiệm", "example": "Managing the team is a big responsibility.", "example_translation": "Quản lý nhóm là một trách nhiệm lớn."},
     {"uid": "T13-0010", "term": "experience", "reading": "/ɪkˈspɪriəns/", "pos": "danh từ", "meaning": "kinh nghiệm", "example": "She has five years of work experience.", "example_translation": "Cô ấy có năm năm kinh nghiệm làm việc."},
     {"uid": "T13-0011", "term": "interview", "reading": "/ˈɪntərvjuː/", "pos": "danh từ", "meaning": "buổi phỏng vấn", "example": "I have a job interview tomorrow morning.", "example_translation": "Tôi có buổi phỏng vấn xin việc sáng mai."},
-    {"uid": "T13-0012", "term": "part-time", "reading": "/ˌpɑːrt ˈtaɪm/", "pos": "tính từ", "meaning": "bán thời gian", "example": "Many students work part-time in cafes.", "example_translation": "Nhiều sinh viên làm bán thời gian ở quán cà phê."},
+    {"uid": "T13-0012", "term": "part-time", "reading": "/ˌpɑːrt ˈtaɪm/", "pos": "tính từ", "meaning": "bán thời gian", "example": "Many students have part-time jobs in cafes.", "example_translation": "Nhiều sinh viên có việc làm bán thời gian ở quán cà phê."},
     {"uid": "T13-0013", "term": "full-time", "reading": "/ˌfʊl ˈtaɪm/", "pos": "tính từ", "meaning": "toàn thời gian", "example": "She found a full-time job after graduation.", "example_translation": "Cô ấy tìm được việc toàn thời gian sau khi tốt nghiệp."},
     {"uid": "T13-0014", "term": "overtime", "reading": "/ˈoʊvərtaɪm/", "pos": "danh từ", "meaning": "giờ làm thêm", "example": "We worked overtime to finish the project.", "example_translation": "Chúng tôi làm thêm giờ để hoàn thành dự án."},
     {"uid": "T13-0015", "term": "unemployed", "reading": "/ˌʌnɪmˈplɔɪd/", "pos": "tính từ", "meaning": "thất nghiệp", "example": "He was unemployed for three months.", "example_translation": "Anh ấy đã thất nghiệp ba tháng."},
     {"uid": "T13-0016", "term": "hire", "reading": "/ˈhaɪər/", "pos": "động từ", "meaning": "thuê, tuyển dụng", "example": "The company plans to hire ten engineers.", "example_translation": "Công ty dự định tuyển mười kỹ sư."},
     {"uid": "T13-0017", "term": "resign", "reading": "/rɪˈzaɪn/", "pos": "động từ", "meaning": "từ chức, nghỉ việc", "example": "She decided to resign from her current job.", "example_translation": "Cô ấy quyết định nghỉ công việc hiện tại."},
     {"uid": "T13-0018", "term": "collaborate", "reading": "/kəˈlæbəreɪt/", "pos": "động từ", "meaning": "cộng tác, phối hợp", "example": "Two departments collaborate on the new app.", "example_translation": "Hai phòng ban phối hợp làm ứng dụng mới."},
-    {"uid": "T13-0019", "term": "efficient", "reading": "/ɪˈfɪʃnt/", "pos": "tính từ", "meaning": "hiệu quả, năng suất", "example": "This new tool makes our workflow more efficient.", "example_translation": "Công cụ mới này giúp quy trình làm việc hiệu quả hơn."},
-    {"uid": "T13-0020", "term": "productive", "reading": "/prəˈdʌktɪv/", "pos": "tính từ", "meaning": "năng suất, hiệu quả", "example": "We had a very productive meeting today.", "example_translation": "Hôm nay chúng tôi có một cuộc họp rất hiệu quả."}
+    {"uid": "T13-0019", "term": "efficient", "reading": "/ɪˈfɪʃnt/", "pos": "tính từ", "meaning": "hiệu quả, không tốn thời gian và công sức", "example": "This new tool makes our workflow more efficient.", "example_translation": "Công cụ mới này giúp quy trình làm việc hiệu quả hơn."},
+    {"uid": "T13-0020", "term": "productive", "reading": "/prəˈdʌktɪv/", "pos": "tính từ", "meaning": "làm ra nhiều, năng suất cao", "example": "We had a very productive meeting today.", "example_translation": "Hôm nay chúng tôi có một cuộc họp đạt được nhiều kết quả."}
   ]
 }
