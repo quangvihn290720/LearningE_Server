@@ -256,7 +256,7 @@ class ContentFilesTest {
             exams.json | "code": "E01" | "code": "T05" | trùng code
             exams.json | "version": 1 | "version": 0 | thiếu version
             exams.json | "exam_tag": "TOEIC" | "exam_tag": null | exam_tag: null
-            exams.json | "duration_sec": 600 | "duration_sec": 59 | duration_sec
+            exams.json | "duration_sec": 1200 | "duration_sec": 59 | duration_sec
             """)
     void everyContentRuleHasItsOwnMessage(String file, String from, String to, String message)
             throws IOException {
