@@ -1,6 +1,7 @@
 # content.lock — tự sinh bằng tools/content.ps1 lock, không sửa tay
 exam	E01	1	d3ea72c56ad5aa572545b86bff36a5bcdb99fe452f7676b170185f64f0af7600
-deck	J01	1	a4efa5db92e7a25f9f40b1795486b46192062297b4aa085fedfe77be9929d594
+deck	J01	2	b92b4d60e36b7643d163e8844282d45cc89e87a17fca795c1754c2852ef322d3
+deck	J02	1	2a402f85e03592fb8ba7aa10538334e197f59ec6c29fe53b1450af81a80c9ad7
 deck	T01	2	aefe5c7e318fc5200c7db892e29a188c3e9e12a94c6adc666ebb7d1a4c6a773d
 deck	T02	1	8d4cb090af5558e6490f3134ed7744abf2d3d7f8551ca2a9db1254af4885d4fa
 deck	T03	1	954fe1d0ba2ce35535851e7e0f93e9ff3aac3bae94c56533eb234f0061fc30fc
@@ -22,6 +23,40 @@ word	J01-0003	ねこ
 word	J01-0004	がっこう
 word	J01-0005	みず
 word	J01-0006	ともだち
+word	J01-0007	おはようございます
+word	J01-0008	こんばんは
+word	J01-0009	さようなら
+word	J01-0010	おやすみなさい
+word	J01-0011	すみません
+word	J01-0012	ごめんなさい
+word	J01-0013	はじめまして
+word	J01-0014	お願いします
+word	J01-0015	はい
+word	J01-0016	いいえ
+word	J01-0017	日本語
+word	J01-0018	元気
+word	J01-0019	わかります
+word	J01-0020	大好き
+word	J02-0001	家族
+word	J02-0002	父
+word	J02-0003	母
+word	J02-0004	兄
+word	J02-0005	姉
+word	J02-0006	弟
+word	J02-0007	妹
+word	J02-0008	名前
+word	J02-0009	先生
+word	J02-0010	学生
+word	J02-0011	家
+word	J02-0012	時間
+word	J02-0013	ご飯
+word	J02-0014	本
+word	J02-0015	電車
+word	J02-0016	今日
+word	J02-0017	明日
+word	J02-0018	食べる
+word	J02-0019	飲む
+word	J02-0020	行く
 word	T01-0001	mother
 word	T01-0002	father
 word	T01-0003	sister

@@ -1,0 +1,37 @@
+{
+  "deck": {
+    "code": "J02",
+    "version": 1,
+    "name": "Tiếng Nhật — Gia đình & đời sống",
+    "name_en": "Japanese: family & daily life",
+    "description": "20 từ tiếng Nhật sơ cấp về gia đình và sinh hoạt hằng ngày",
+    "language": "ja",
+    "icon": null,
+    "level": null,
+    "exam_tag": null,
+    "sort_order": 202
+  },
+  "source": "Tự soạn cho LearningE; cách đọc ghi kana kèm romaji",
+  "words": [
+    {"uid": "J02-0001", "term": "家族", "reading": "かぞく (kazoku)", "pos": "danh từ", "meaning": "gia đình", "example": "私の家族は四人です。", "example_translation": "Gia đình tôi có bốn người."},
+    {"uid": "J02-0002", "term": "父", "reading": "ちち (chichi)", "pos": "danh từ", "meaning": "bố (của mình)", "example": "父は会社員です。", "example_translation": "Bố tôi là nhân viên công ty."},
+    {"uid": "J02-0003", "term": "母", "reading": "はは (haha)", "pos": "danh từ", "meaning": "mẹ (của mình)", "example": "母は料理が上手です。", "example_translation": "Mẹ tôi nấu ăn giỏi."},
+    {"uid": "J02-0004", "term": "兄", "reading": "あに (ani)", "pos": "danh từ", "meaning": "anh trai (của mình)", "example": "兄は大学生です。", "example_translation": "Anh trai tôi là sinh viên đại học."},
+    {"uid": "J02-0005", "term": "姉", "reading": "あね (ane)", "pos": "danh từ", "meaning": "chị gái (của mình)", "example": "姉は東京に住んでいます。", "example_translation": "Chị gái tôi sống ở Tokyo."},
+    {"uid": "J02-0006", "term": "弟", "reading": "おとうと (otouto)", "pos": "danh từ", "meaning": "em trai", "example": "弟はサッカーが好きです。", "example_translation": "Em trai tôi thích bóng đá."},
+    {"uid": "J02-0007", "term": "妹", "reading": "いもうと (imouto)", "pos": "danh từ", "meaning": "em gái", "example": "妹は十歳です。", "example_translation": "Em gái tôi mười tuổi."},
+    {"uid": "J02-0008", "term": "名前", "reading": "なまえ (namae)", "pos": "danh từ", "meaning": "tên", "example": "お名前は何ですか。", "example_translation": "Bạn tên là gì?"},
+    {"uid": "J02-0009", "term": "先生", "reading": "せんせい (sensei)", "pos": "danh từ", "meaning": "giáo viên", "example": "先生に質問します。", "example_translation": "Tôi hỏi giáo viên."},
+    {"uid": "J02-0010", "term": "学生", "reading": "がくせい (gakusei)", "pos": "danh từ", "meaning": "học sinh, sinh viên", "example": "私は学生です。", "example_translation": "Tôi là sinh viên."},
+    {"uid": "J02-0011", "term": "家", "reading": "いえ (ie)", "pos": "danh từ", "meaning": "nhà", "example": "六時に家に帰ります。", "example_translation": "Tôi về nhà lúc sáu giờ."},
+    {"uid": "J02-0012", "term": "時間", "reading": "じかん (jikan)", "pos": "danh từ", "meaning": "thời gian", "example": "今日は時間がありません。", "example_translation": "Hôm nay tôi không có thời gian."},
+    {"uid": "J02-0013", "term": "ご飯", "reading": "ごはん (gohan)", "pos": "danh từ", "meaning": "cơm, bữa ăn", "example": "朝ご飯を食べました。", "example_translation": "Tôi đã ăn sáng."},
+    {"uid": "J02-0014", "term": "本", "reading": "ほん (hon)", "pos": "danh từ", "meaning": "sách", "example": "図書館で本を読みます。", "example_translation": "Tôi đọc sách ở thư viện."},
+    {"uid": "J02-0015", "term": "電車", "reading": "でんしゃ (densha)", "pos": "danh từ", "meaning": "tàu điện", "example": "電車で学校へ行きます。", "example_translation": "Tôi đi học bằng tàu điện."},
+    {"uid": "J02-0016", "term": "今日", "reading": "きょう (kyou)", "pos": "danh từ", "meaning": "hôm nay", "example": "今日は暑いです。", "example_translation": "Hôm nay trời nóng."},
+    {"uid": "J02-0017", "term": "明日", "reading": "あした (ashita)", "pos": "danh từ", "meaning": "ngày mai", "example": "明日、テストがあります。", "example_translation": "Ngày mai có bài kiểm tra."},
+    {"uid": "J02-0018", "term": "食べる", "reading": "たべる (taberu)", "pos": "động từ", "meaning": "ăn", "example": "毎朝パンを食べます。", "example_translation": "Sáng nào tôi cũng ăn bánh mì."},
+    {"uid": "J02-0019", "term": "飲む", "reading": "のむ (nomu)", "pos": "động từ", "meaning": "uống", "example": "お茶を飲みませんか。", "example_translation": "Bạn có muốn uống trà không?"},
+    {"uid": "J02-0020", "term": "行く", "reading": "いく (iku)", "pos": "động từ", "meaning": "đi", "example": "週末、海に行きます。", "example_translation": "Cuối tuần tôi đi biển."}
+  ]
+}
