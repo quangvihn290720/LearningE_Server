@@ -251,7 +251,7 @@ nội dung và bảng xếp hạng có thể tạm báo không dùng được. X
 xếp hạng dựng lại từ SQLite; chỉ mất nhật ký và số liệu của `insight`.
 
 Các bản này nằm **trên cùng máy**: xóa nhầm VM là mất cả dữ liệu lẫn bản sao lưu. Có sẵn script kéo về máy Windows
-(kiểm mã băm, giữ 30 lần; tệp chứa email và mật khẩu đã băm, giữ như bí mật). Nhóm đã quyết (03/12) **không** chép
+(kiểm mã băm, giữ 30 lần; tệp chứa email và mật khẩu đã băm, giữ như bí mật). Nhóm đã quyết **không** chép
 bản sao lưu về máy cá nhân và chấp nhận rủi ro trên; script để sẵn nếu đổi ý:
 
 ```powershell
