@@ -5,6 +5,8 @@
 # Thứ tự: kéo image → sao lưu → đổi mã nguồn → chạy → nạp nội dung → gọi thử qua TLS. Image chưa có thì dừng trước
 # khi đụng tới bản đang chạy. Đang có lần deploy khác (vd auto-deploy.sh) thì thoát mã 75.
 set -euo pipefail
+# shellcheck source=/dev/null
+. "$(dirname "$0")/notify.sh"          # env_file_value
 
 STATE="${LEARNINGE_STATE_DIR:-$HOME/.local/state/learninge}"
 OPS_JVM="-Xmx128m -Dorg.sqlite.tmpdir=/app/native -Dio.netty.native.workdir=/app/native"
@@ -15,7 +17,7 @@ fail() {
 }
 
 env_value() {
-  sed -n "s/^$1=//p" .env | tail -1
+  env_file_value "$1" .env          # notify.sh: bỏ nháy và CR cuối dòng như Docker Compose
 }
 
 ops() {

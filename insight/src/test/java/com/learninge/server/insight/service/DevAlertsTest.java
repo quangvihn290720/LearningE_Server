@@ -203,4 +203,25 @@ class DevAlertsTest {
         assertThat(alerts).singleElement().asString().contains("1 tài khoản bị khóa");
         assertThat(notices).singleElement().asString().contains("+2 tài khoản mới");
     }
+
+    @Test
+    void signupCountSurvivesAFailedTodayLookup() {
+        boolean[] mongoDown = {true};
+        DevAlerts dev = new DevAlerts(notifier, clock, 20, true, () -> {
+            if (mongoDown[0]) {
+                throw new IllegalStateException("MongoDB không trả lời");
+            }
+            return 5;
+        });
+        dev.onRecorded(registered());
+        dev.onRecorded(registered());
+        clock.advance(Duration.ofMinutes(30));
+        org.assertj.core.api.Assertions.assertThatThrownBy(dev::tick).isInstanceOf(IllegalStateException.class);
+        assertThat(notices).isEmpty();
+
+        mongoDown[0] = false;
+        clock.advance(Duration.ofMinutes(1));
+        dev.tick();
+        assertThat(notices).containsExactly("LearningE prod: +2 tài khoản mới trong 30 phút (hôm nay: 5)");
+    }
 }

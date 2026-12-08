@@ -157,6 +157,8 @@ class DevNotifierTest {
         String text = DevNotifier.scrub("từ 2001:db8:85a3:0:0:8a2e:370:7334 và fe80::1 và ::1, người "
                 + "aaaaaaaa-0000-4000-8000-000000000001, lúc 08:00:00");
         assertThat(text).doesNotContain("2001:db8", "fe80", "::1", "aaaaaaaa-0000").contains("lúc 08:00:00");
+        String mapped = DevNotifier.scrub("từ ::ffff:203.0.113.7 rồi");
+        assertThat(mapped).doesNotContain("203", "113", ".0.", ".7").contains("[ẩn]");
     }
 
     @Test
