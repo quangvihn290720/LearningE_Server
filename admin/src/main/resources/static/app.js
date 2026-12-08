@@ -46,6 +46,8 @@ let statusTimer = null;
 let publishWanted = false; // đã bấm "Đưa lên app" khi kiểm tra tự động chưa xong
 let leaveGuard = null;     // trang tạo mới: hỏi trước khi bỏ dở
 let currentHash = null;
+let current = null;       // bộ hoặc đề đang mở: { code, sha, file | exam }
+let statusAt = 0;
 
 // ---------- Tiện ích ----------
 
@@ -220,6 +222,9 @@ window.addEventListener('beforeunload', event => {
   if (leaveGuard && leaveGuard()) { event.preventDefault(); event.returnValue = ''; }
 });
 
+// Quay lại tab này (có thể đã đưa lên từ máy khác): xem lại trạng thái, không quá 10 giây một lần.
+window.addEventListener('focus', () => { if (Date.now() - statusAt > 10000) refreshStatus(); });
+
 window.addEventListener('hashchange', () => {
   if (leaveGuard && leaveGuard() && !confirm('Bỏ những gì đang nhập ở trang này?')) {
     history.replaceState(null, '', currentHash);
@@ -232,6 +237,7 @@ window.addEventListener('hashchange', () => {
 
 async function refreshStatus() {
   clearTimeout(statusTimer);
+  statusAt = Date.now();
   try {
     status = await api('/status');
   } catch (e) {
@@ -320,12 +326,27 @@ async function publishNow() {
   try {
     const result = await api('/publish', { method: 'POST', headers: WRITE });
     toast('Đã đưa lên app (PR #' + result.number + ')', 'Server tự cập nhật trong khoảng 10 phút.');
-    // Nhánh admin đã gộp và xóa: đọc lại nội dung từ bản chính.
-    await reloadAll();
+    // Nhánh admin đã gộp và xóa nên nội dung giờ đọc từ bản chính, cùng nội dung nhưng khác mã commit. Chỉ cập nhật
+    // mã commit: không vẽ lại trang hay đóng khung đang mở, vì có thể đang nhập dở.
+    await syncAfterPublish();
+    await refreshStatus();
   } catch (e) {
     if (e.body && e.body.checks && e.body.checks !== 'failure') publishWanted = true;
     else toast('Chưa đưa lên được', friendly((e.errors || [String(e)])[0]));
     await refreshStatus();
+  }
+}
+
+async function syncAfterPublish() {
+  try {
+    await loadState();
+    wordIndex = null;
+    if (current) {
+      const data = await api((current.exam ? '/exams/' : '/decks/') + current.code);
+      current.sha = data.sha;
+    }
+  } catch (e) {
+    // Lần lưu sau sẽ báo "tải lại" nếu mã commit vẫn cũ.
   }
 }
 
@@ -347,6 +368,7 @@ async function reloadAll() {
 
 async function route() {
   leaveGuard = null;
+  current = null;
   closeDialog();
   const hash = location.hash || '#/decks';
   currentHash = hash;
@@ -468,6 +490,7 @@ async function deckPage(code, focusUid) {
 }
 
 function renderDeck(ctx, flashUid = null, notice = null) {
+  current = ctx;
   const { deck, words } = ctx.file;
   const summary = state.decks.find(d => d.deck.code === ctx.code);
   const tbody = el('tbody');
@@ -770,6 +793,7 @@ function questionCards(questions, onEdit, onDelete, flash = null) {
 }
 
 function renderExam(ctx, flash = null, notice = null) {
+  current = ctx;
   const exam = ctx.exam;
   const summary = state.exams.find(e => e.exam.code === ctx.code);
   const questions = exam.questions;
@@ -826,8 +850,11 @@ async function deleteQuestion(ctx, index) {
   closeDialog();
   const q = ctx.exam.questions[index];
   const last = index === ctx.exam.questions.length - 1;
+  // App giữ câu trả lời theo số câu: xóa câu giữa đề làm các câu sau lùi số.
   const ok = await ask('Xóa câu ' + (index + 1) + '?', '"' + q.question + '" sẽ bị xóa khỏi đề ' + ctx.code + '. '
-    + (last ? '' : 'Các câu sau được đánh số lại. ') + 'Người đã làm đề này có thể mất câu trả lời của câu cuối.', 'Xóa câu', true);
+    + (last ? 'Người đã làm đề này sẽ mất câu trả lời của câu này.'
+      : 'Các câu sau lùi lên một số, nên người đã làm đề này sẽ thấy câu trả lời cũ của mình nằm cạnh câu hỏi khác. '
+        + 'Nếu đề đã có người làm, nên tạo đề mới rồi ẩn đề này thay vì xóa.'), 'Xóa câu', true);
   if (!ok) return;
   try {
     const result = await saveExam(ctx, ctx.exam, ctx.exam.questions.filter((_, i) => i !== index), 'việc xóa câu ' + (index + 1));
@@ -852,7 +879,12 @@ function questionDialog(question, number, onSave, onDelete) {
     el('label', {}, el('input', { type: 'radio', name: 'correct', checked: draft.correct_index === k, onchange: () => { draft.correct_index = k; renderChoices(); } }), 'Đúng'))));
   renderChoices();
   const text = bound(draft, 'question', { rows: 3 });
-  const body = el('div', { class: 'dialog-body' }, messages,
+  // Câu gắn với một từ trong bộ luyện thi: chỉ hiện để biết, sửa câu vẫn giữ liên kết.
+  const link = draft.deck_code && draft.term
+    ? el('div', { class: 'notice info small' }, 'Câu này gắn với từ "' + draft.term + '" trong bộ ' + draft.deck_code
+      + '. Liên kết được giữ nguyên khi sửa câu.')
+    : null;
+  const body = el('div', { class: 'dialog-body' }, messages, link,
     field('Câu hỏi', text, { required: true, hint: 'Dùng ___ cho chỗ trống, ví dụ: Please submit the report before the ___.' }),
     el('div', { class: 'field' }, el('span', { class: 'req' }, 'Các lựa chọn (chọn một đáp án đúng)'), choices),
     field('Giải thích', bound(draft, 'explanation', { rows: 2 }), { hint: 'Hiện cho người học sau khi trả lời' }),
@@ -1033,6 +1065,9 @@ function csvDialog({ kind, ctx, apply = null }) {
       onchange: () => { choice.mode = value; if (choice.text) preview(); } }), el('div', {}, el('strong', {}, title), el('span', {}, text))))) : null;
 
   const intro = (problem = null) => {
+    // Chọn lại từ đầu: quên tệp cũ để đổi cách nhập không xem trước tệp cũ nữa.
+    choice.file = null;
+    choice.text = null;
     const drop = el('div', { class: 'drop' }, icon('upload'), el('div', {}, 'Kéo thả tệp CSV vào đây'),
       el('button', { type: 'button', class: 'primary big', onclick: () => chooser.click() }, 'Chọn tệp CSV'));
     drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
@@ -1077,6 +1112,8 @@ function csvDialog({ kind, ctx, apply = null }) {
   const showPreview = result => {
     const c = result.counts;
     const changes = c.added + c.changed + c.removed;
+    // Chỉ đổi thứ tự câu: không có dòng thêm, sửa, xóa nhưng vẫn là một thay đổi.
+    const reorder = !changes && result.changed;
     const blocked = result.row_errors.length > 0 || result.errors.length > 0;
     const table = kind === 'deck' ? wordPreview(result.rows) : questionPreview(result.rows);
     put(body,
@@ -1087,12 +1124,13 @@ function csvDialog({ kind, ctx, apply = null }) {
       result.row_errors.length ? errorNotice(result.row_errors, result.row_errors.length + ' dòng lỗi. Sửa trong tệp rồi chọn lại.', null, false) : null,
       result.errors.length ? errorNotice(result.errors, 'Chưa lưu được vì vi phạm luật nội dung') : null,
       result.notes.length || result.warnings.length ? el('div', { class: 'notice warn' }, el('ul', {}, result.notes.concat(result.warnings).map(n => el('li', {}, friendly(n))))) : null,
-      !changes && !blocked ? el('div', { class: 'notice info' }, 'Tệp giống hệt nội dung hiện tại, không có gì thay đổi.') : null,
+      !changes && !reorder && !blocked ? el('div', { class: 'notice info' }, 'Tệp giống hệt nội dung hiện tại, không có gì thay đổi.') : null,
+      reorder && !blocked ? el('div', { class: 'notice info' }, 'Tệp chỉ đổi thứ tự ' + (kind === 'deck' ? 'từ' : 'câu hỏi') + '.') : null,
       modeRadios(),
       result.rows.length ? el('div', { class: 'sheet preview' }, table) : null,
       el('p', { class: 'small muted' }, exists ? 'Chưa có gì được lưu. Bấm nút bên dưới để lưu tất cả thay đổi trên.' : 'Chưa có gì được lưu.'));
-    const action = el('button', { type: 'button', class: 'primary', disabled: blocked || !changes ? true : null }, exists
-      ? 'Lưu ' + changes + ' thay đổi' : 'Đưa ' + c.added + ' ' + help.unit + ' vào danh sách');
+    const action = el('button', { type: 'button', class: 'primary', disabled: blocked || !(changes || reorder) ? true : null }, exists
+      ? (reorder ? 'Lưu thứ tự mới' : 'Lưu ' + changes + ' thay đổi') : 'Đưa ' + c.added + ' ' + help.unit + ' vào danh sách');
     action.addEventListener('click', async () => {
       if (!exists) { apply(result.items); closeDialog(); toast('Đã đưa ' + c.added + ' ' + help.unit + ' vào danh sách', 'Bấm "Tạo" để lưu.'); return; }
       const done = busy(action, 'Đang lưu…');
@@ -1101,7 +1139,7 @@ function csvDialog({ kind, ctx, apply = null }) {
           method: 'POST', headers: { ...WRITE, 'Content-Type': 'text/csv; charset=utf-8' }, body: choice.text,
         });
         closeDialog();
-        await afterSave(saved, 'tệp ' + choice.file.name + ' (' + saved.summary + ' ' + help.unit + ')');
+        await afterSave(saved, 'tệp ' + choice.file.name + (saved.summary ? ' (' + saved.summary + ' ' + help.unit + ')' : ''));
         if (kind === 'deck') await reloadDeck(ctx, saved); else await reloadExam(ctx, saved, null);
       } catch (e) {
         done();
@@ -1112,7 +1150,7 @@ function csvDialog({ kind, ctx, apply = null }) {
       el('button', { type: 'button', onclick: closeDialog }, 'Hủy'), action);
   };
 
-  openDialog(dialogFrame('Nhập ' + (kind === 'deck' ? 'từ' : 'câu hỏi') + ' từ CSV · ' + code, body, foot), true);
+  openDialog(dialogFrame('Nhập ' + (kind === 'deck' ? 'từ vựng' : 'câu hỏi') + ' từ CSV · ' + code, body, foot), true);
   intro();
 }
 

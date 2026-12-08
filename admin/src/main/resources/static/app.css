@@ -286,12 +286,17 @@ button.wide { width: 100%; min-height: 44px; font-size: 15px; margin-top: 8px; }
 
 /* ---------- Màn hẹp ---------- */
 @media (max-width: 760px) {
+  /* Màn hẹp: đầu trang gọn, không dính, chỉ còn một dòng trạng thái và nút nhỏ */
   .masthead { position: static; }
-  .topbar { gap: 8px 16px; padding: 8px 16px; }
+  .topbar { gap: 0 12px; padding: 4px 12px 0; min-height: 0; }
+  .brand .muted, #user { display: none; }
   .tabs { order: 3; width: 100%; }
   .tabs a { flex: 1; justify-content: center; min-height: 40px; }
-  .publish { padding: 10px 16px; }
-  .publish > button { width: 100%; }
+  .publish { padding: 8px 12px; gap: 8px; flex-wrap: nowrap; }
+  .publish .state { min-width: 0; gap: 8px; }
+  .publish .title { font-size: 14px; line-height: 18px; }
+  .publish .detail { display: none; }
+  .publish > button { min-height: 36px; padding: 0 12px; font-size: 14px; border-radius: 10px; }
   main { padding: 20px 16px 120px; }
   .page-head h1 { font-size: 22px; line-height: 30px; }
   .page-head .actions { width: 100%; }
