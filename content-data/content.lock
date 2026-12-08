@@ -1,7 +1,10 @@
 # content.lock — tự sinh bằng tools/content.ps1 lock, không sửa tay
-exam	E01	1	d3ea72c56ad5aa572545b86bff36a5bcdb99fe452f7676b170185f64f0af7600
-deck	J01	1	a4efa5db92e7a25f9f40b1795486b46192062297b4aa085fedfe77be9929d594
-deck	T01	1	ed969ba9982cd20ac4fa72b5e2f6063943c9bee926a7ea3971ae70c9b52654fb
+exam	E01	3	163737b3256558342ebeef88da7c18460649c848608fcff39f318465852ac132
+exam	E02	3	b29e73d563027cd13070d903c38b289cc3a9a396c5b4a264efcbeaebddf9c34a
+exam	E03	2	c7ce367886a860de453ef982bd83e4595e9417c86112b950f6a8f532db141d17
+deck	J01	3	a6226111129b11cd0a9c91aef86ddffa7eb58b3de078b21cf6d2bcc4c80cf31b
+deck	J02	2	2a402f85e03592fb8ba7aa10538334e197f59ec6c29fe53b1450af81a80c9ad7
+deck	T01	3	aefe5c7e318fc5200c7db892e29a188c3e9e12a94c6adc666ebb7d1a4c6a773d
 deck	T02	1	8d4cb090af5558e6490f3134ed7744abf2d3d7f8551ca2a9db1254af4885d4fa
 deck	T03	1	954fe1d0ba2ce35535851e7e0f93e9ff3aac3bae94c56533eb234f0061fc30fc
 deck	T04	1	c008db571fb7e8114264e78d9231aae7498a261ffd4ea1dd994da8f0b6f675d7
@@ -13,7 +16,10 @@ deck	T09	1	b600b2af9add8151fa003f11a2bec1e1ec3558111a7dd5ece1894063c8bbe7e1
 deck	T10	1	9bfbd980e73323052021d6fce0122975b81b24bfd6c7e4c3bed4730e4790eb2e
 deck	T11	1	9f373f4354308f2e424504a8ca53114755a2b0ab81ce4b61d8e24e533781147b
 deck	T12	1	88721428a90997eb066788bb7ad282d9281f39ce0305923841fef488ae6c4b6e
-deck	X01	1	37f1b51c37a4d01bf7c1d91852e816aa4474228268f1e73e92dc7d8f0ddbcf6b
+deck	T13	2	8069de2c3303fb02fb348f06bd48e4c0fc84eaee7ddaabbd0d569516bd119718
+deck	T14	3	f5bb01c3577d820cb73a8dd15d25608c34b72948e4ba07f1e008e072c217e1ff
+deck	T15	2	a4ab9f614e9b18b36f7f78ab0f71122c9125d8fe4916d1494e8e7e1f4c10e841
+deck	X01	3	72667a9d60c52f9041e35878349023547b5d70f0819f4a7530f2a708412e0336
 deck	X02	1	65c2656f7fa6fe60a781571b5736387fdfc4aae29743f2c2b91f333c999a36fb
 deck	X03	1	394be7561fa344b605544136e069e26f593e410665535f1bb971decd08a632f4
 word	J01-0001	こんにちは
@@ -22,6 +28,40 @@ word	J01-0003	ねこ
 word	J01-0004	がっこう
 word	J01-0005	みず
 word	J01-0006	ともだち
+word	J01-0007	おはようございます
+word	J01-0008	こんばんは
+word	J01-0009	さようなら
+word	J01-0010	おやすみなさい
+word	J01-0011	すみません
+word	J01-0012	ごめんなさい
+word	J01-0013	はじめまして
+word	J01-0014	お願いします
+word	J01-0015	はい
+word	J01-0016	いいえ
+word	J01-0017	日本語
+word	J01-0018	元気
+word	J01-0019	わかります
+word	J01-0020	大好き
+word	J02-0001	家族
+word	J02-0002	父
+word	J02-0003	母
+word	J02-0004	兄
+word	J02-0005	姉
+word	J02-0006	弟
+word	J02-0007	妹
+word	J02-0008	名前
+word	J02-0009	先生
+word	J02-0010	学生
+word	J02-0011	家
+word	J02-0012	時間
+word	J02-0013	ご飯
+word	J02-0014	本
+word	J02-0015	電車
+word	J02-0016	今日
+word	J02-0017	明日
+word	J02-0018	食べる
+word	J02-0019	飲む
+word	J02-0020	行く
 word	T01-0001	mother
 word	T01-0002	father
 word	T01-0003	sister
@@ -34,6 +74,14 @@ word	T01-0009	cousin
 word	T01-0010	parents
 word	T01-0011	son
 word	T01-0012	daughter
+word	T01-0013	husband
+word	T01-0014	wife
+word	T01-0015	baby
+word	T01-0016	nephew
+word	T01-0017	niece
+word	T01-0018	grandchild
+word	T01-0019	relative
+word	T01-0020	family
 word	T02-0001	zero
 word	T02-0002	hundred
 word	T02-0003	thousand
@@ -254,6 +302,66 @@ word	T12-0017	lose
 word	T12-0018	collect
 word	T12-0019	join
 word	T12-0020	exciting
+word	T13-0001	career
+word	T13-0002	resume
+word	T13-0003	qualification
+word	T13-0004	salary
+word	T13-0005	employer
+word	T13-0006	employee
+word	T13-0007	contract
+word	T13-0008	promotion
+word	T13-0009	responsibility
+word	T13-0010	experience
+word	T13-0011	interview
+word	T13-0012	part-time
+word	T13-0013	full-time
+word	T13-0014	overtime
+word	T13-0015	unemployed
+word	T13-0016	hire
+word	T13-0017	resign
+word	T13-0018	collaborate
+word	T13-0019	efficient
+word	T13-0020	productive
+word	T14-0001	destination
+word	T14-0002	itinerary
+word	T14-0003	passport
+word	T14-0004	boarding pass
+word	T14-0005	luggage
+word	T14-0006	customs
+word	T14-0007	departure
+word	T14-0008	arrival
+word	T14-0009	delay
+word	T14-0010	reservation
+word	T14-0011	accommodation
+word	T14-0012	reception
+word	T14-0013	sightseeing
+word	T14-0014	souvenir
+word	T14-0015	guidebook
+word	T14-0016	currency
+word	T14-0017	abroad
+word	T14-0018	explore
+word	T14-0019	confirm
+word	T14-0020	memorable
+word	T15-0001	symptom
+word	T15-0002	fever
+word	T15-0003	cough
+word	T15-0004	headache
+word	T15-0005	allergy
+word	T15-0006	prescription
+word	T15-0007	pharmacy
+word	T15-0008	clinic
+word	T15-0009	appointment
+word	T15-0010	treatment
+word	T15-0011	recovery
+word	T15-0012	nutrition
+word	T15-0013	diet
+word	T15-0014	exercise
+word	T15-0015	stress
+word	T15-0016	sleep
+word	T15-0017	vaccine
+word	T15-0018	prevent
+word	T15-0019	examine
+word	T15-0020	healthy
 word	X01-0001	deadline
 word	X01-0002	schedule
 word	X01-0003	invoice
@@ -262,6 +370,38 @@ word	X01-0005	postpone
 word	X01-0006	budget
 word	X01-0007	applicant
 word	X01-0008	reimburse
+word	X01-0009	contract
+word	X01-0010	department
+word	X01-0011	employee
+word	X01-0012	employer
+word	X01-0013	interview
+word	X01-0014	salary
+word	X01-0015	promotion
+word	X01-0016	resignation
+word	X01-0017	meeting
+word	X01-0018	agenda
+word	X01-0019	memo
+word	X01-0020	report
+word	X01-0021	client
+word	X01-0022	customer
+word	X01-0023	supplier
+word	X01-0024	purchase
+word	X01-0025	discount
+word	X01-0026	receipt
+word	X01-0027	refund
+word	X01-0028	shipment
+word	X01-0029	delivery
+word	X01-0030	warehouse
+word	X01-0031	inventory
+word	X01-0032	equipment
+word	X01-0033	maintenance
+word	X01-0034	procedure
+word	X01-0035	application
+word	X01-0036	qualification
+word	X01-0037	experience
+word	X01-0038	training
+word	X01-0039	conference
+word	X01-0040	arrangement
 word	X02-0001	significant
 word	X02-0002	increase
 word	X02-0003	decrease

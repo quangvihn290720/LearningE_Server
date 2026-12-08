@@ -25,6 +25,8 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
@@ -39,6 +41,8 @@ import org.junit.jupiter.params.provider.ValueSource;
  * TC-SRV-37..40, chạy trên chính content-data của repo.
  */
 class ContentServiceTest {
+    private static final Pattern VERSION = Pattern.compile("\"version\": (\\d+)");
+
     @TempDir
     Path dir;
 
@@ -79,6 +83,20 @@ class ContentServiceTest {
         String text = Files.readString(path);
         assertThat(text).contains(from);
         Files.writeString(path, text.replace(from, to));
+    }
+
+    /**
+     * Tăng {@code version} đầu tiên trong tệp (của bộ, hoặc của đề đầu tiên) và chèn {@code extra} ngay sau, để test
+     * không phụ thuộc version hiện tại của nội dung thật.
+     */
+    private void bump(String file, String extra) throws IOException {
+        Path path = dir.resolve(file);
+        String text = Files.readString(path);
+        Matcher version = VERSION.matcher(text);
+        assertThat(version.find()).isTrue();
+        int next = Integer.parseInt(version.group(1)) + 1;
+        String bumped = "\"version\": " + next + extra;
+        Files.writeString(path, text.substring(0, version.start()) + bumped + text.substring(version.end()));
     }
 
     private ContentBackendBlockingStub content() {
@@ -158,7 +176,7 @@ class ContentServiceTest {
     @Test
     void newDeckVersionReplacesContentAndHidesRemovedWords() throws IOException {
         importer.importFrom(dir);
-        edit("decks/T01.json", "\"version\": 1", "\"version\": 2");
+        bump("decks/T01.json", "");
         edit("decks/T01.json", "\"term\": \"mother\"", "\"term\": \"mom\"");
         edit("decks/T01.json", "T01-0002", "T01-0099");
         assertThat(importer.importFrom(dir).changed()).containsExactly("T01");
@@ -184,8 +202,8 @@ class ContentServiceTest {
     @Test
     void retiredItemsStayServedSoTheAppCanHideThem() throws IOException {
         importer.importFrom(dir);
-        edit("decks/T01.json", "\"version\": 1", "\"version\": 2, \"retired\": true");
-        edit("exams.json", "\"version\": 1", "\"version\": 2, \"retired\": true");
+        bump("decks/T01.json", ", \"retired\": true");
+        bump("exams.json", ", \"retired\": true");
         assertThat(importer.importFrom(dir).changed()).containsExactly("T01", "E01");
         assertThat(importer.importFrom(dir).changed()).isEmpty();
 
@@ -196,7 +214,8 @@ class ContentServiceTest {
         var exam = content().getExam(GetExamRequest.newBuilder().setCode("E01").build());
         assertThat(exam.getExam().getRetired()).isTrue();
 
-        edit("decks/T01.json", "\"version\": 2, \"retired\": true", "\"version\": 3");
+        edit("decks/T01.json", ", \"retired\": true", "");
+        bump("decks/T01.json", "");
         importer.importFrom(dir);
         assertThat(content().getDeck(GetDeckRequest.newBuilder().setCode("T01").build()).getDeck().getRetired())
                 .isFalse();
@@ -221,7 +240,7 @@ class ContentServiceTest {
 
     @Test
     void unknownFieldsAreRejected() throws IOException {
-        edit("decks/T01.json", "\"version\": 1", "\"version\": 1, \"oops\": true");
+        edit("decks/T01.json", "\"code\": \"T01\"", "\"code\": \"T01\", \"oops\": true");
         assertThatThrownBy(() -> importer.importFrom(dir)).hasMessageContaining("oops");
     }
 

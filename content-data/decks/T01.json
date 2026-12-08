@@ -1,7 +1,7 @@
 {
   "deck": {
     "code": "T01",
-    "version": 1,
+    "version": 3,
     "name": "Gia đình",
     "name_en": "Family",
     "description": "Từ vựng về các thành viên trong gia đình",
@@ -11,7 +11,7 @@
     "exam_tag": null,
     "sort_order": 1
   },
-  "source": "Dữ liệu mẫu; thay bằng bộ chính thức của nhóm",
+  "source": "LearningE Team — Phan Anh Tuấn",
   "words": [
     {"uid": "T01-0001", "term": "mother", "reading": "/ˈmʌðər/", "pos": "danh từ", "meaning": "mẹ", "example": "My mother is a teacher.", "example_translation": "Mẹ tôi là giáo viên."},
     {"uid": "T01-0002", "term": "father", "reading": "/ˈfɑːðər/", "pos": "danh từ", "meaning": "bố", "example": "My father cooks dinner on Sundays.", "example_translation": "Bố tôi nấu bữa tối vào Chủ nhật."},
@@ -24,6 +24,14 @@
     {"uid": "T01-0009", "term": "cousin", "reading": "/ˈkʌzən/", "pos": "danh từ", "meaning": "anh chị em họ", "example": "I visit my cousin every summer.", "example_translation": "Tôi thăm anh họ mỗi mùa hè."},
     {"uid": "T01-0010", "term": "parents", "reading": "/ˈperənts/", "pos": "danh từ", "meaning": "bố mẹ", "example": "My parents met at university.", "example_translation": "Bố mẹ tôi gặp nhau ở trường đại học."},
     {"uid": "T01-0011", "term": "son", "reading": "/sʌn/", "pos": "danh từ", "meaning": "con trai", "example": "Their son is five years old.", "example_translation": "Con trai họ năm tuổi."},
-    {"uid": "T01-0012", "term": "daughter", "reading": "/ˈdɔːtər/", "pos": "danh từ", "meaning": "con gái", "example": "Their daughter loves drawing.", "example_translation": "Con gái họ thích vẽ."}
+    {"uid": "T01-0012", "term": "daughter", "reading": "/ˈdɔːtər/", "pos": "danh từ", "meaning": "con gái", "example": "Their daughter loves drawing.", "example_translation": "Con gái họ thích vẽ."},
+    {"uid": "T01-0013", "term": "husband", "reading": "/ˈhʌzbənd/", "pos": "danh từ", "meaning": "chồng", "example": "Her husband is a doctor.", "example_translation": "Chồng cô ấy là bác sĩ."},
+    {"uid": "T01-0014", "term": "wife", "reading": "/waɪf/", "pos": "danh từ", "meaning": "vợ", "example": "His wife works at a hospital.", "example_translation": "Vợ anh ấy làm việc ở bệnh viện."},
+    {"uid": "T01-0015", "term": "baby", "reading": "/ˈbeɪbi/", "pos": "danh từ", "meaning": "em bé", "example": "The baby is sleeping now.", "example_translation": "Em bé đang ngủ."},
+    {"uid": "T01-0016", "term": "nephew", "reading": "/ˈnefjuː/", "pos": "danh từ", "meaning": "cháu trai (con anh chị em)", "example": "My nephew starts school next year.", "example_translation": "Cháu trai tôi vào lớp một năm sau."},
+    {"uid": "T01-0017", "term": "niece", "reading": "/niːs/", "pos": "danh từ", "meaning": "cháu gái (con anh chị em)", "example": "My niece loves ice cream.", "example_translation": "Cháu gái tôi thích kem."},
+    {"uid": "T01-0018", "term": "grandchild", "reading": "/ˈɡræntʃaɪld/", "pos": "danh từ", "meaning": "cháu (con của con)", "example": "She is their only grandchild.", "example_translation": "Cô ấy là đứa cháu duy nhất của họ."},
+    {"uid": "T01-0019", "term": "relative", "reading": "/ˈrelətɪv/", "pos": "danh từ", "meaning": "họ hàng", "example": "My aunt is my favorite relative.", "example_translation": "Cô tôi là người họ hàng tôi quý nhất."},
+    {"uid": "T01-0020", "term": "family", "reading": "/ˈfæməli/", "pos": "danh từ", "meaning": "gia đình", "example": "Family is the most important thing.", "example_translation": "Gia đình là điều quan trọng nhất."}
   ]
 }

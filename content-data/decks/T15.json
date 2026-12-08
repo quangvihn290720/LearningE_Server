@@ -1,0 +1,37 @@
+{
+  "deck": {
+    "code": "T15",
+    "version": 2,
+    "name": "Sức khỏe",
+    "name_en": "Health",
+    "description": "Từ vựng B1 về triệu chứng, khám bệnh và lối sống lành mạnh",
+    "language": "en",
+    "icon": "t15-health",
+    "level": "B1",
+    "exam_tag": null,
+    "sort_order": 15
+  },
+  "source": "Tự soạn cho LearningE; phiên âm kiểu Mỹ",
+  "words": [
+    {"uid": "T15-0001", "term": "symptom", "reading": "/ˈsɪmptəm/", "pos": "danh từ", "meaning": "triệu chứng", "example": "A sore throat is a common symptom.", "example_translation": "Đau họng là một triệu chứng thường gặp."},
+    {"uid": "T15-0002", "term": "fever", "reading": "/ˈfiːvər/", "pos": "danh từ", "meaning": "cơn sốt", "example": "He stayed in bed with a high fever.", "example_translation": "Anh ấy nằm nghỉ vì sốt cao."},
+    {"uid": "T15-0003", "term": "cough", "reading": "/kɔːf/", "pos": "danh từ", "meaning": "cơn ho", "example": "Drink warm water to soothe your cough.", "example_translation": "Uống nước ấm để dịu cơn ho."},
+    {"uid": "T15-0004", "term": "headache", "reading": "/ˈhedeɪk/", "pos": "danh từ", "meaning": "chứng đau đầu", "example": "Looking at screens too long gives me a headache.", "example_translation": "Nhìn màn hình quá lâu làm tôi đau đầu."},
+    {"uid": "T15-0005", "term": "allergy", "reading": "/ˈælərdʒi/", "pos": "danh từ", "meaning": "dị ứng", "example": "She has an allergy to peanuts.", "example_translation": "Cô ấy bị dị ứng với đậu phộng."},
+    {"uid": "T15-0006", "term": "prescription", "reading": "/prɪˈskrɪpʃn/", "pos": "danh từ", "meaning": "đơn thuốc", "example": "The doctor wrote a prescription for antibiotics.", "example_translation": "Bác sĩ kê một đơn thuốc kháng sinh."},
+    {"uid": "T15-0007", "term": "pharmacy", "reading": "/ˈfɑːrməsi/", "pos": "danh từ", "meaning": "hiệu thuốc", "example": "You can pick up the medicine at the pharmacy.", "example_translation": "Bạn có thể lấy thuốc tại hiệu thuốc."},
+    {"uid": "T15-0008", "term": "clinic", "reading": "/ˈklɪnɪk/", "pos": "danh từ", "meaning": "phòng khám", "example": "There is a dental clinic near our house.", "example_translation": "Có một phòng khám nha khoa gần nhà chúng tôi."},
+    {"uid": "T15-0009", "term": "appointment", "reading": "/əˈpɔɪntmənt/", "pos": "danh từ", "meaning": "lịch hẹn khám", "example": "Call early to book a doctor's appointment.", "example_translation": "Gọi sớm để đặt lịch hẹn với bác sĩ."},
+    {"uid": "T15-0010", "term": "treatment", "reading": "/ˈtriːtmənt/", "pos": "danh từ", "meaning": "việc điều trị", "example": "Early treatment helps patients recover faster.", "example_translation": "Điều trị sớm giúp bệnh nhân hồi phục nhanh hơn."},
+    {"uid": "T15-0011", "term": "recovery", "reading": "/rɪˈkʌvəri/", "pos": "danh từ", "meaning": "sự hồi phục", "example": "Rest is essential for a full recovery.", "example_translation": "Nghỉ ngơi rất cần thiết để hồi phục hoàn toàn."},
+    {"uid": "T15-0012", "term": "nutrition", "reading": "/nuˈtrɪʃn/", "pos": "danh từ", "meaning": "dinh dưỡng", "example": "Good nutrition supports your immune system.", "example_translation": "Dinh dưỡng tốt hỗ trợ hệ miễn dịch của bạn."},
+    {"uid": "T15-0013", "term": "diet", "reading": "/ˈdaɪət/", "pos": "danh từ", "meaning": "chế độ ăn uống", "example": "A balanced diet includes fruit and vegetables.", "example_translation": "Chế độ ăn cân bằng gồm có trái cây và rau củ."},
+    {"uid": "T15-0014", "term": "exercise", "reading": "/ˈeksərsaɪz/", "pos": "danh từ", "meaning": "việc tập thể dục", "example": "Regular exercise keeps your heart strong.", "example_translation": "Tập thể dục đều đặn giúp tim khỏe mạnh."},
+    {"uid": "T15-0015", "term": "stress", "reading": "/stres/", "pos": "danh từ", "meaning": "căng thẳng", "example": "Deep breathing helps reduce daily stress.", "example_translation": "Hít thở sâu giúp giảm căng thẳng hằng ngày."},
+    {"uid": "T15-0016", "term": "sleep", "reading": "/sliːp/", "pos": "danh từ", "meaning": "giấc ngủ", "example": "Adults need seven to eight hours of sleep.", "example_translation": "Người lớn cần ngủ bảy đến tám tiếng."},
+    {"uid": "T15-0017", "term": "vaccine", "reading": "/vækˈsiːn/", "pos": "danh từ", "meaning": "vắc-xin", "example": "The flu vaccine is available every autumn.", "example_translation": "Vắc-xin cúm có sẵn vào mỗi mùa thu."},
+    {"uid": "T15-0018", "term": "prevent", "reading": "/prɪˈvent/", "pos": "động từ", "meaning": "ngăn ngừa, phòng tránh", "example": "Washing hands helps prevent many infections.", "example_translation": "Rửa tay giúp phòng ngừa nhiều bệnh truyền nhiễm."},
+    {"uid": "T15-0019", "term": "examine", "reading": "/ɪɡˈzæmɪn/", "pos": "động từ", "meaning": "khám, kiểm tra", "example": "The doctor will examine you in a few minutes.", "example_translation": "Bác sĩ sẽ khám cho bạn trong vài phút nữa."},
+    {"uid": "T15-0020", "term": "healthy", "reading": "/ˈhelθi/", "pos": "tính từ", "meaning": "khỏe mạnh, lành mạnh", "example": "Cooking at home is a healthy habit.", "example_translation": "Nấu ăn ở nhà là một thói quen lành mạnh."}
+  ]
+}
