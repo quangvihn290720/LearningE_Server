@@ -23,6 +23,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Stream;
 
@@ -62,6 +63,11 @@ class ContentFilesTest {
      * Thay bản chép trong {@code dir} bằng content-data thật của repo (cho hai bài kiểm toàn bộ nội dung thật).
      */
     private void useRepositoryContent() throws IOException {
+        try (Stream<Path> paths = Files.walk(dir)) {
+            for (Path path : paths.sorted(Comparator.reverseOrder()).filter(p -> !p.equals(dir)).toList()) {
+                Files.delete(path);
+            }
+        }
         copy(REPO);
     }
 

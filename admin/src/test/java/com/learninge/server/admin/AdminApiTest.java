@@ -308,13 +308,17 @@ class AdminApiTest {
     @Test
     @SuppressWarnings("unchecked")
     void deckCsvPreviewShowsAddsChangesRemovesAndBadLinesWithoutWriting() {
+        List<Map<String, Object>> words = deckWords("T05");
+        String term = (String) words.getFirst().get("term");
+        String meaning = (String) words.getFirst().get("meaning");
         Map<String, Object> preview = json(postCsv("/api/decks/T05/csv/preview?mode=replace",
-                "﻿term;meaning\napple;trái táo\nzeppelin;khí cầu\n;thiếu từ\n").expectStatus().isOk());
+                "﻿term;meaning\n" + cell(term) + ";" + cell(meaning + " (sửa)")
+                        + "\nzeppelin;khí cầu\n;thiếu từ\n").expectStatus().isOk());
 
         Map<String, Object> counts = (Map<String, Object>) preview.get("counts");
         assertThat(counts.get("added")).isEqualTo(1);
         assertThat(counts.get("changed")).isEqualTo(1);
-        assertThat((int) counts.get("removed")).isGreaterThan(10);
+        assertThat(counts.get("removed")).isEqualTo(words.size() - 1);
         assertThat((List<String>) preview.get("row_errors")).containsExactly("Dòng 4: thiếu từ (cột term)");
         List<Map<String, Object>> rows = (List<Map<String, Object>>) preview.get("rows");
         assertThat(rows.getFirst()).containsEntry("line", 2).containsEntry("kind", "~");
@@ -373,7 +377,8 @@ class AdminApiTest {
         String body = postCsv("/api/decks/T05/csv/import?sha=" + sha(), "term,meaning\nzeppelin,\n")
                 .expectStatus().isBadRequest().expectBody(String.class).returnResult().getResponseBody();
         assertThat(body).contains("Dòng 2: thiếu nghĩa");
-        postCsv("/api/decks/T05/csv/import?sha=" + sha(), "term,meaning\napple,quả táo\n")
+        postCsv("/api/decks/T05/csv/import?sha=" + sha(), "term,meaning\n" + cell((String) deckWords("T05").getFirst().get("term")) + ","
+                + cell((String) deckWords("T05").getFirst().get("meaning")) + "\n")
                 .expectStatus().isBadRequest();
         postCsv("/api/decks/T05/csv/import?sha=old", "term,meaning\nzeppelin,khí cầu\n")
                 .expectStatus().isEqualTo(409);
@@ -673,7 +678,16 @@ class AdminApiTest {
     @Test
     void indexListsEveryWordForSearching() {
         assertThat(client.get().uri("/api/index").exchange().expectStatus().isOk()
-                .expectBody(String.class).returnResult().getResponseBody()).contains("T05-0001");
+                .expectBody(String.class).returnResult().getResponseBody()).contains((String) deckWords("T05").getFirst().get("uid"));
+    }
+
+    @SuppressWarnings("unchecked")
+    private List<Map<String, Object>> deckWords(String code) {
+        return (List<Map<String, Object>>) deck(code).get("words");
+    }
+
+    private static String cell(String value) {
+        return '"' + value.replace("\"", "\"\"") + '"';
     }
 
     private static Map<String, String> strip(Map<String, String> files) {

@@ -18,7 +18,11 @@ import com.learninge.server.common.error.ErrorCode;
 import com.learninge.server.common.testing.MutableClock;
 import com.learninge.server.common.testing.TestMongo;
 import com.learninge.server.common.testing.TestService;
+import com.learninge.server.content.domain.ContentBundle;
+import com.learninge.server.content.domain.ContentBundle.Word;
+import com.learninge.server.content.domain.ContentValidator;
 import com.learninge.server.content.service.ContentImporter;
+import com.learninge.server.content.service.ContentReader;
 import com.mongodb.client.MongoDatabase;
 
 import java.io.IOException;
@@ -85,6 +89,12 @@ class ContentServiceTest {
         Files.writeString(path, text.replace(from, to));
     }
 
+    private List<Word> wordsOf(String code) {
+        return ContentReader.read(dir).decks().stream()
+                .filter(d -> d.deck().code().equals(code))
+                .findFirst().orElseThrow().words();
+    }
+
     /**
      * Tăng {@code version} đầu tiên trong tệp (của bộ, hoặc của đề đầu tiên) và chèn {@code extra} ngay sau, để test
      * không phụ thuộc version hiện tại của nội dung thật.
@@ -119,11 +129,15 @@ class ContentServiceTest {
 
         var deck = content().getDeck(GetDeckRequest.newBuilder().setCode("T01").build());
         assertThat(deck.getWordsList()).allSatisfy(w -> assertThat(w.getUid()).matches("T01-[0-9]{4}"));
-        assertThat(deck.getWords(0).getTerm()).isEqualTo("mother");
+        assertThat(deck.getWords(0).getTerm()).isEqualTo(wordsOf("T01").getFirst().term());
 
         var exam = content().getExam(GetExamRequest.newBuilder().setCode("E01").build());
         assertThat(exam.getQuestionsList()).allSatisfy(q -> assertThat(q.getOptionsList()).hasSize(4));
-        assertThat(exam.getQuestionsList()).anyMatch(q -> q.getWordUid().matches("[A-Z][0-9]{2,3}-[0-9]{4}"));
+        ContentBundle bundle = ContentReader.read(dir);
+        assertThat(exam.getQuestionsList()).allSatisfy(q -> assertThat(q.getWordUid())
+                .isEqualTo(ContentValidator.wordUid(bundle, bundle.exams().stream()
+                        .filter(e -> e.code().equals("E01")).findFirst().orElseThrow().questions()
+                        .get(q.getNumber() - 1)).orElse("")));
         assertThat(exam.getExam().getQuestionCount()).isEqualTo(exam.getQuestionsCount());
     }
 
@@ -153,6 +167,7 @@ class ContentServiceTest {
 
     @Test
     void codesMayHaveThreeDigits() throws IOException {
+        String firstUid = wordsOf("T12").getFirst().uid().replace("T12", "T112");
         for (String file : List.of("decks/T12.json", "exams.json")) {
             Path path = dir.resolve(file);
             Files.writeString(path, Files.readString(path).replace("T12", "T112").replace("E01", "E101"));
@@ -160,7 +175,7 @@ class ContentServiceTest {
         assertThat(importer.importFrom(dir).changed()).contains("T112", "E101");
         assertThat(
                 content().getDeck(GetDeckRequest.newBuilder().setCode("T112").build()).getWords(0).getUid())
-                .isEqualTo("T112-0001");
+                .isEqualTo(firstUid);
     }
 
     @Test
@@ -176,18 +191,20 @@ class ContentServiceTest {
     @Test
     void newDeckVersionReplacesContentAndHidesRemovedWords() throws IOException {
         importer.importFrom(dir);
+        String firstUid = wordsOf("T01").get(0).uid();
+        String secondUid = wordsOf("T01").get(1).uid();
         bump("decks/T01.json", "");
-        edit("decks/T01.json", "\"term\": \"mother\"", "\"term\": \"mom\"");
-        edit("decks/T01.json", "T01-0002", "T01-0099");
+        edit("decks/T01.json", "\"term\": \"" + wordsOf("T01").get(0).term() + "\"", "\"term\": \"mom\"");
+        edit("decks/T01.json", secondUid, "T01-9999");
         assertThat(importer.importFrom(dir).changed()).containsExactly("T01");
         assertThat(manifest(1).getContentVersion()).isEqualTo(2);
         var words =
                 content().getDeck(GetDeckRequest.newBuilder().setCode("T01").build()).getWordsList();
         assertThat(words)
-                .filteredOn(w -> w.getUid().equals("T01-0002"))
+                .filteredOn(w -> w.getUid().equals(secondUid))
                 .allMatch(ContentWord::getDeleted);
         assertThat(words)
-                .filteredOn(w -> w.getUid().equals("T01-0001"))
+                .filteredOn(w -> w.getUid().equals(firstUid))
                 .extracting(ContentWord::getTerm)
                 .containsExactly("mom");
     }
@@ -195,7 +212,7 @@ class ContentServiceTest {
     @Test
     void changingContentWithoutBumpingTheVersionIsAnError() throws IOException {
         importer.importFrom(dir);
-        edit("decks/T01.json", "\"term\": \"mother\"", "\"term\": \"mom\"");
+        edit("decks/T01.json", "\"term\": \"" + wordsOf("T01").getFirst().term() + "\"", "\"term\": \"mom\"");
         assertThatThrownBy(() -> importer.importFrom(dir)).hasMessageContaining("version chưa tăng");
     }
 
@@ -254,10 +271,10 @@ class ContentServiceTest {
 
     @Test
     void invalidContentIsRejectedBeforeAnythingIsWritten() throws IOException {
-        edit("decks/X01.json", "X01-0002", "X01-0001");
+        edit("decks/X01.json", wordsOf("X01").get(1).uid(), wordsOf("X01").get(0).uid());
         edit("exams.json", "\"correct_index\": 0", "\"correct_index\": 7");
         assertThatThrownBy(() -> importer.importFrom(dir))
-                .hasMessageContaining("trùng uid X01-0001")
+                .hasMessageContaining("trùng uid " + wordsOf("X01").get(0).uid())
                 .hasMessageContaining("correct_index sai");
         assertThat(database.getCollection("decks").countDocuments()).isZero();
     }

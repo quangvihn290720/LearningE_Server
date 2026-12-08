@@ -17,6 +17,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -163,6 +164,12 @@ class ContentEditorTest {
                 e.description(), e.sortOrder(), questions, e.retired());
     }
 
+    /** Lời cảnh báo chỉ liệt kê tối đa 5 câu đầu bị lùi số. */
+    private static String shifts(int from, int to) {
+        return IntStream.rangeClosed(from, to).mapToObj(n -> "câu " + n + " → " + (n - 1))
+                .collect(Collectors.joining(", "));
+    }
+
     private static Question question(String text, int correct) {
         return new Question(0, null, text, List.of("one", "two", "three", "four"), correct, null, null, null);
     }
@@ -197,7 +204,7 @@ class ContentEditorTest {
                 "- câu 1 " + removed.question());
         // Xóa câu 1 làm mọi câu sau lùi một số: câu trả lời cũ sẽ nằm cạnh câu hỏi khác.
         assertThat(saved.warnings()).noneMatch(w -> w.contains("bớt"))
-                .anyMatch(w -> w.contains("câu 2 → 1") && w.contains("câu 6 → 5")
+                .anyMatch(w -> w.contains(shifts(2, Math.min(count, 6)))
                         && w.contains("nằm cạnh câu hỏi khác") && w.contains("tạo đề mới rồi ẩn đề này"));
         assertThat(saved.lock().items().get("E01").version()).isEqualTo(saved.exam().version());
         assertThat(ContentReader.exams(saved.examsJson()).tests())
@@ -222,7 +229,8 @@ class ContentEditorTest {
         ContentEditor.SavedExam saved = ContentEditor.saveExam(bundle, lock, examsSource(),
                 withQuestions(e01, questions));
         assertThat(saved.warnings()).hasSize(2)
-                .anyMatch(w -> w.contains("câu 4 → 3, câu 5 → 4, câu 6 → 5") && !w.contains("câu 2 →"))
+                .anyMatch(w -> w.contains(shifts(4, Math.min(questions.size() + 1, 8)))
+                        && !w.contains("câu 2 →"))
                 .anyMatch(w -> w.contains("bớt từ " + e01.questions().size() + " còn " + questions.size()));
     }
 
