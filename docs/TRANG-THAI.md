@@ -23,7 +23,6 @@ trang admin sửa được cả đề thi.
 | Dependency check | Thêm secret `NVD_API_KEY` cho job của server | Vinh |
 | "Đưa lên app" | Thử với GitHub thật trên VPS | Vinh |
 | Diễn tập khôi phục | Trên VPS, theo [DEPLOYMENT.md](DEPLOYMENT.md) mục 8 | Vinh |
-| VPS 4 GB | Quyết có nâng lên `B2als_v2` trước buổi chấm không: khoảng 15 phút, ngừng 3–5 phút, làm trước 1–2 ngày | Vinh (quyết sau) |
 | Câu điền từ | Một số từ có ví dụ không chứa từ nên không có câu điền từ ([CONTENT.md](CONTENT.md), mục cuối) | chưa phân công |
 | `PROJECT-PLAN.md` | Cập nhật cột trạng thái theo tệp này | cả nhóm |
 

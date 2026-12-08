@@ -17,8 +17,9 @@ webhook: chế độ tách chỉ edge ra được Internet.
 
 ## 2. Triển khai lên VPS
 
-VPS hiện tại: Ubuntu 24.04, 1 GB RAM, chế độ gộp sau Caddy, `api.vinhlinh-story.live`. Máy không biên dịch: mỗi lần
-`main` xanh, CI đẩy image `ghcr.io/quangvihn290720/learninge/all-in-one:<commit>`.
+VPS hiện tại: Azure `B2als_v2` (2 vCPU, 4 GB RAM, nâng từ `B2ats_v2` 1 GB ngày 08/12/2026), Ubuntu 24.04, chế độ
+gộp sau Caddy, `api.vinhlinh-story.live`. Máy không biên dịch: mỗi lần `main` xanh, CI đẩy image
+`ghcr.io/quangvihn290720/learninge/all-in-one:<commit>`.
 
 **Một lần cho cả dự án:** sau lần đầu job `images` của CI chạy trên `main`, vào GitHub → Packages →
 `learninge/all-in-one` → Package settings → đổi sang *Public* (nếu chưa), để VPS kéo image không cần đăng nhập. Image
