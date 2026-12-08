@@ -1,6 +1,6 @@
 # Triển khai thật: Caddy đứng trước edge, tự xin và gia hạn chứng chỉ TLS. Cần tên miền trỏ về máy và mở cổng 80, 443.
 #   docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.tls.yml up --build -d --wait
-# Máy 2 GB RAM: thay tệp đầu bằng deploy/docker-compose.small.yml.
+# Máy 1 GB RAM: thay tệp đầu bằng deploy/docker-compose.small.yml.
 services:
   edge:
     ports: !reset []                 # không còn cổng nào của edge trên máy chủ, chỉ Caddy gọi được

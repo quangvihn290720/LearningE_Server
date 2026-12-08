@@ -58,7 +58,7 @@ x-env: &env
   NOTIFY_WEBHOOK_URL: ${NOTIFY_WEBHOOK_URL:-}
   NOTIFY_SIGNUPS: ${NOTIFY_SIGNUPS:-off}
 
-# Sao lưu SQLite mỗi ngày, giữ 14 bản. Chép ra máy khác: docs/VAN-HANH.md.
+# Sao lưu SQLite mỗi ngày, giữ 14 bản. Chép ra máy khác: docs/DEPLOYMENT.md.
 x-backup: &backup
   LEARNINGE_BACKUP_DIR: /backup
   LEARNINGE_BACKUP_INTERVAL_HOURS: ${LEARNINGE_BACKUP_INTERVAL_HOURS:-24}
