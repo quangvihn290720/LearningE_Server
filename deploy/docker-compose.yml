@@ -52,6 +52,11 @@ x-env: &env
   MANAGEMENT_PORT: "8081"
   JAVA_TOOL_OPTIONS: *jvm
   LEARNINGE_INTERNAL_TOKEN: ${LEARNINGE_INTERNAL_TOKEN:?chạy deploy/gen-env trước}
+  # Tin cho nhóm dev (common DevNotifier). Chế độ tách chỉ edge ra được Internet nên chỉ chế độ gộp (VPS) gửi được
+  # tin của insight, content; chế độ tách thì lỗi gửi được ghi log WARN và bỏ qua.
+  ALERT_WEBHOOK_URL: ${ALERT_WEBHOOK_URL:-}
+  NOTIFY_WEBHOOK_URL: ${NOTIFY_WEBHOOK_URL:-}
+  NOTIFY_SIGNUPS: ${NOTIFY_SIGNUPS:-off}
 
 # Sao lưu SQLite mỗi ngày, giữ 14 bản. Chép ra máy khác: docs/VAN-HANH.md.
 x-backup: &backup

@@ -55,6 +55,9 @@ subprojects {
     tasks.withType<Test>().configureEach {
         useJUnitPlatform()
         if (project.name in mongoModules) usesService(mongoContainers)
+        // Test không bao giờ gửi webhook thật, kể cả khi máy dev có đặt biến này.
+        environment("ALERT_WEBHOOK_URL", "")
+        environment("NOTIFY_WEBHOOK_URL", "")
         testLogging {
             events("failed", "skipped")
             exceptionFormat = TestExceptionFormat.FULL

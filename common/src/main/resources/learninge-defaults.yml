@@ -66,3 +66,9 @@ logging:
 learninge:
   env: ${APP_ENV:dev}
   internal-token: ${LEARNINGE_INTERNAL_TOKEN:}   # thiếu thì từ chối khởi động
+  # Tin cho nhóm dev (Discord, Slack). Trống thì không gửi gì: test và máy dev luôn im lặng.
+  notify:
+    alert-url: ${ALERT_WEBHOOK_URL:}          # lỗi, bảo mật
+    notify-url: ${NOTIFY_WEBHOOK_URL:}        # bản tin, đăng ký, nội dung; trống thì dùng alert-url
+    label: ${APP_ENV:dev}
+    signups: ${NOTIFY_SIGNUPS:off}            # on: báo tài khoản mới, gộp 30 phút (UAT, demo)

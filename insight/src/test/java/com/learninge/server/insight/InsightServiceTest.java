@@ -260,4 +260,47 @@ class InsightServiceTest {
                 .contains("SyncService/Push</td><td>20</td><td>1</td><td>1</td>", "<td>29</td></tr>")
                 .doesNotContain(U, "<script");
     }
+
+    @Test
+    void digestSendsYesterdaysCountsWithoutUserData() {
+        // 2026-11-13 08:00 giờ VN: bản tin cho ngày 12.
+        clock.set("2026-11-13T01:00:00Z");
+        publish(registered(U).setCreatedAtMs(clock.millis() - 86_400_000L),
+                progress(U), progress(V), xp(U),
+                event("user.deleted", "auth").setCreatedAtMs(clock.millis() - 86_400_000L)
+                        .setUserDeleted(UserDeleted.newBuilder().setUserHmac(V)));
+        for (int code : new int[] {14, 13, 0, 16}) {
+            log(entry(U).toBuilder().setCode(code).setTsMs(clock.millis() - 43_200_000L).build());
+        }
+        log(entry(U).toBuilder().setCode(14).build()); // hôm nay, không tính
+        // Ranh giới ngày theo giờ Việt Nam (UTC+7), không theo UTC.
+        log(entry(U).toBuilder().setCode(14).setTsMs(at("2026-11-11T23:00:00Z")).build()); // 06:00 ngày 12: tính
+        log(entry(U).toBuilder().setCode(14).setTsMs(at("2026-11-11T17:00:00Z")).build()); // 00:00 ngày 12: tính
+        log(entry(U).toBuilder().setCode(14).setTsMs(at("2026-11-11T16:59:59Z")).build()); // 23:59 ngày 11: không
+        log(entry(U).toBuilder().setCode(14).setTsMs(at("2026-11-12T23:30:00Z")).build()); // 06:30 ngày 13: không
+
+        List<String> sent = new ArrayList<>();
+        var notifier = new com.learninge.server.common.notify.DevNotifier(
+                "https://alert.example/hook", null, "test", (url, text) -> sent.add(text), clock, Runnable::run);
+        var bytes = new java.io.ByteArrayOutputStream();
+        new com.learninge.server.insight.service.DigestCommand(
+                service.bean(com.learninge.server.insight.store.AnalyticsStore.class),
+                service.bean(com.learninge.server.insight.store.AuditStore.class),
+                notifier,
+                clock,
+                new java.io.PrintStream(bytes, true, java.nio.charset.StandardCharsets.UTF_8))
+                .run(new org.springframework.boot.DefaultApplicationArguments());
+
+        assertThat(sent).hasSize(1);
+        assertThat(sent.getFirst())
+                .startsWith("LearningE test: Bản tin ngày 12/11/2026")
+                .contains("Tài khoản: +1 mới, 1 đã xóa", "Người học hoạt động: 2", "Thẻ đã ôn: 10, quiz: 2",
+                        "XP: 15", "Lỗi máy chủ (lời gọi từ app): 4")
+                .doesNotContain(U, V);
+        assertThat(bytes.toString(java.nio.charset.StandardCharsets.UTF_8)).contains("Bản tin ngày 12/11/2026");
+    }
+
+    private static long at(String instant) {
+        return java.time.Instant.parse(instant).toEpochMilli();
+    }
 }

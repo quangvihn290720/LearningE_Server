@@ -55,13 +55,15 @@ public class AdminController {
     private final AdminAuth auth;
     private final GitHubClient github;
     private final AdminProperties properties;
+    private final AdminAlerts alerts;
 
     public AdminController(ContentWorkspace workspace, AdminAuth auth, GitHubClient github,
-                           AdminProperties properties) {
+                           AdminProperties properties, AdminAlerts alerts) {
         this.workspace = workspace;
         this.auth = auth;
         this.github = github;
         this.properties = properties;
+        this.alerts = alerts;
     }
 
     record LoginRequest(String user, String password) {
@@ -145,6 +147,9 @@ public class AdminController {
                 return error(HttpStatus.CONFLICT, List.of("Không có thay đổi nào đang chờ đưa lên"));
             }
             String checks = github.checks(pull.head().sha());
+            if (checks.equals("failure")) {
+                alerts.publishFailed(pull.number(), "CI báo lỗi");
+            }
             if (!checks.equals("success")) {
                 Map<String, Object> body = new LinkedHashMap<>();
                 body.put("checks", checks);
@@ -155,11 +160,19 @@ public class AdminController {
                         .body(JSON.writeValueAsString(body));
             }
             if (Boolean.FALSE.equals(pull.mergeable())) {
+                alerts.publishFailed(pull.number(), "xung đột với main, cần sửa trên GitHub");
                 return error(HttpStatus.CONFLICT, List.of("PR #" + pull.number() + " đang xung đột với main, cần sửa trên GitHub"));
             }
-            String sha = github.merge(pull.number(), pull.head().sha(),
-                    "content: đưa lên từ trang admin (#" + pull.number() + ")", properties.branch());
+            String sha;
+            try {
+                sha = github.merge(pull.number(), pull.head().sha(),
+                        "content: đưa lên từ trang admin (#" + pull.number() + ")", properties.branch());
+            } catch (GitHubClient.GitHubException e) {
+                alerts.publishFailed(pull.number(), "GitHub không gộp được (HTTP " + e.status() + ")");
+                throw e;
+            }
             log.info("admin_publish user={} pr={} sha={}", user, pull.number(), sha);
+            alerts.published(pull.number());
             return ok(Map.of("merge_sha", sha, "number", pull.number()));
         });
     }

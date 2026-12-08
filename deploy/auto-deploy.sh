@@ -4,8 +4,10 @@
 #   deploy/auto-deploy.sh pause    tạm dừng, vd trong lúc tự tay quay lại bản cũ
 #   deploy/auto-deploy.sh resume   chạy tự động trở lại
 #   deploy/auto-deploy.sh status   bản đang chạy, bản mới nhất, lần chạy kế tiếp
-# Có ALERT_WEBHOOK_URL trong deploy/.env (Discord, Slack) thì báo khi lên bản mới hoặc khi lỗi.
+# Có webhook trong deploy/.env (xem notify.sh) thì báo: lên bản mới qua NOTIFY_WEBHOOK_URL, lỗi qua ALERT_WEBHOOK_URL.
 set -euo pipefail
+# shellcheck source=/dev/null
+. "$(dirname "$0")/notify.sh"
 
 STATE="${LEARNINGE_STATE_DIR:-$HOME/.local/state/learninge}"
 WAIT_ALERT_SECONDS=3600
@@ -14,15 +16,10 @@ env_value() {
   sed -n "s/^$1=//p" .env | tail -1
 }
 
+# notify alert|notify "nội dung": in ra và gửi webhook (alert: lỗi; notify: tin để xem).
 notify() {
-  echo "$1"
-  local url text
-  url=$(env_value ALERT_WEBHOOK_URL)
-  [ -n "$url" ] || return 0
-  text=$(printf 'LearningE %s: %s' "$(hostname)" "$1" | sed 's/\\/\\\\/g; s/"/\\"/g' | awk '{printf "%s\\n", $0}')
-  printf '{"text":"%s","content":"%s"}' "$text" "$text" \
-    | curl -fsS -m 10 -H 'content-type: application/json' --data-binary @- "$url" >/dev/null \
-    || echo "không gửi được thông báo"
+  echo "$2"
+  notify_send "$1" "$2"
 }
 
 # Chỉ đổi tài liệu, bộ Bruno hay CI thì không cần khởi động lại server.
@@ -43,7 +40,7 @@ image_ready() {
     echo "$target $(date +%s)" > "$STATE/waiting"
   elif [ -z "$alerted" ] && [ $(($(date +%s) - seen)) -ge "$WAIT_ALERT_SECONDS" ]; then
     echo "$target $seen 1" > "$STATE/waiting"
-    notify "chờ image ${target:0:7} quá 1 giờ: xem CI trên main"
+    notify alert "chờ image ${target:0:7} quá 1 giờ: xem CI trên main"
   fi
   echo "chưa có image ${target:0:7}, chờ CI"
   return 1
@@ -68,19 +65,19 @@ run() {
   [ "$code" -ne 75 ] || return 0          # đang có lần deploy khác
   if [ "$code" -eq 0 ]; then
     rm -f "$STATE/failed"
-    notify "đã lên bản ${target:0:7}: $(git log -1 --format=%s "$target")"
+    notify notify "đã lên bản ${target:0:7}: $(git log -1 --format=%s "$target")"
     return 0
   fi
   echo "$target" > "$STATE/failed"
   # Chưa đổi bản thì bản cũ vẫn chạy. Đã đổi mà hỏng thì quay lại một lần, rồi chờ commit mới trên main.
   if [ "$(env_value LEARNINGE_TAG)" = "$target" ] && git cat-file -e "$current^{commit}" 2>/dev/null; then
     if ./deploy.sh "$current"; then
-      notify "deploy ${target:0:7} LỖI, đã quay lại ${current:0:7}. Nếu bản lỗi đã đổi lược đồ SQLite thì xem docs/VAN-HANH.md mục 2"
+      notify alert "deploy ${target:0:7} LỖI, đã quay lại ${current:0:7}. Nếu bản lỗi đã đổi lược đồ SQLite thì xem docs/VAN-HANH.md mục 2"
     else
-      notify "deploy ${target:0:7} LỖI và quay lại ${current:0:7} cũng LỖI: server có thể đang ngừng, cần vào máy xem"
+      notify alert "deploy ${target:0:7} LỖI và quay lại ${current:0:7} cũng LỖI: server có thể đang ngừng, cần vào máy xem"
     fi
   else
-    notify "deploy ${target:0:7} LỖI trước khi đổi bản, ${current:0:7} vẫn chạy. Xem: journalctl -u learninge-deploy"
+    notify alert "deploy ${target:0:7} LỖI trước khi đổi bản, ${current:0:7} vẫn chạy. Xem: journalctl -u learninge-deploy"
   fi
   return 1
 }

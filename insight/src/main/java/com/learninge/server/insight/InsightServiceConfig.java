@@ -4,9 +4,15 @@ import com.learninge.server.common.config.InternalServerConfiguration;
 import com.learninge.server.common.mongo.CollectionSpec;
 import com.learninge.server.common.mongo.MongoConfiguration;
 import com.learninge.server.common.mongo.MongoSchema;
+import com.learninge.server.common.notify.DevNotifier;
+import com.learninge.server.common.notify.NotifyProperties;
+import com.learninge.server.common.ops.BackgroundTasks;
 import com.learninge.server.common.ops.OpsCommand;
+import com.learninge.server.common.time.VnTime;
 import com.learninge.server.insight.grpc.InsightBackendService;
 import com.learninge.server.insight.grpc.InsightEventSink;
+import com.learninge.server.insight.service.DevAlerts;
+import com.learninge.server.insight.service.DigestCommand;
 import com.learninge.server.insight.service.EventRecorder;
 import com.learninge.server.insight.service.ReportCommand;
 import com.learninge.server.insight.store.AnalyticsStore;
@@ -78,8 +84,17 @@ public class InsightServiceConfig {
     }
 
     @Bean
-    EventRecorder eventRecorder(AuditStore audit, AnalyticsStore analytics, Clock clock) {
-        return new EventRecorder(audit, analytics, clock);
+    DevAlerts devAlerts(DevNotifier notifier, NotifyProperties notify, AnalyticsStore analytics, Clock clock,
+                        BackgroundTasks tasks) {
+        DevAlerts alerts = new DevAlerts(notifier, clock, notify.loginFailures(), notify.signupsOn(),
+                () -> analytics.count(VnTime.date(clock.millis()).toString(), "new_users"));
+        tasks.every("dev-alerts", Duration.ofMinutes(1), alerts::tick);
+        return alerts;
+    }
+
+    @Bean
+    EventRecorder eventRecorder(AuditStore audit, AnalyticsStore analytics, DevAlerts alerts, Clock clock) {
+        return new EventRecorder(audit, analytics, alerts, clock);
     }
 
     @Bean
@@ -90,6 +105,11 @@ public class InsightServiceConfig {
     @Bean
     ReportCommand reportCommand(AnalyticsStore analytics, AuditStore audit, Clock clock) {
         return new ReportCommand(analytics, audit, clock, OpsCommand.stdout());
+    }
+
+    @Bean
+    DigestCommand digestCommand(AnalyticsStore analytics, AuditStore audit, DevNotifier notifier, Clock clock) {
+        return new DigestCommand(analytics, audit, notifier, clock, OpsCommand.stdout());
     }
 
     @Bean

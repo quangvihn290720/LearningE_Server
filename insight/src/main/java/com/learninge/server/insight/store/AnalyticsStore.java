@@ -65,6 +65,14 @@ public final class AnalyticsStore {
                 .into(new ArrayList<>());
     }
 
+    /**
+     * Một số đếm của một ngày, 0 nếu chưa có.
+     */
+    public long count(String date, String field) {
+        Document day = daily.find(Filters.eq("_id", date)).first();
+        return day == null ? 0 : ((Number) day.getOrDefault(field, 0)).longValue();
+    }
+
     public void purgeUser(String userHmac) {
         dailyUsers.deleteMany(Filters.eq("_id.u", userHmac));
     }

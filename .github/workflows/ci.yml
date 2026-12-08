@@ -43,6 +43,7 @@ jobs:
         with:
           persist-credentials: false
       - run: shellcheck deploy/*.sh
+      - run: bash deploy/check-test.sh
       - name: proto trong bộ Bruno khớp bản gốc
         run: diff -r proto/src/main/proto/learninge/app bruno/protos/learninge/app
       - run: bash deploy/gen-env.sh
