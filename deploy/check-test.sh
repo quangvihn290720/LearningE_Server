@@ -96,7 +96,7 @@ run_check
 expect "RAM + swap cạn thì báo, thoát 1" contains "$output" "RAM + swap còn trống 145 MB (RAM 58 MB, swap 87 MB)"
 expect "thoát 1 khi có vấn đề" [ "$code" -eq 1 ]
 expect "gửi một tin qua ALERT_WEBHOOK_URL lấy từ .env" [ "$(sent_count)" = 1 ]
-expect "tin đi tới đúng URL" contains "$(cat "$FAKE_SENT")" "https://alert.example/hook {\"text\":\"LearningE"
+expect "tin đi tới đúng URL" contains "$(cat "$FAKE_SENT")" "https://alert.example/hook {\"text\":\"🚨 [Cảnh báo] LearningE"
 
 memory 70000 80000
 run_check
@@ -193,7 +193,8 @@ echo "NOTIFY_WEBHOOK_URL=https://notify.example/hook" >> "$NOTIFY_ENV_FILE"
 bash "$here/notify.sh" notify "bản tin"
 bash "$here/notify.sh" alert "lỗi \"x\""
 expect "notify có URL riêng" contains "$(sed -n 2p "$FAKE_SENT")" "https://notify.example/hook"
-expect "alert vẫn đi ALERT, có thoát chuỗi" contains "$(sed -n 3p "$FAKE_SENT")" 'https://alert.example/hook {"text":"LearningE'
+expect "notify có nhãn Tin" contains "$(sed -n 2p "$FAKE_SENT")" '{"text":"📢 [Tin] LearningE'
+expect "alert vẫn đi ALERT, có thoát chuỗi" contains "$(sed -n 3p "$FAKE_SENT")" 'https://alert.example/hook {"text":"🚨 [Cảnh báo] LearningE'
 expect "dấu nháy được thoát" contains "$(sed -n 3p "$FAKE_SENT")" 'lỗi \"x\"'
 bash "$here/notify.sh" sai 2>/dev/null
 expect "sai cách dùng thì thoát 2" [ $? -eq 2 ]

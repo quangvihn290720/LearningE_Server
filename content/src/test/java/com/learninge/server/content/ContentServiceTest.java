@@ -250,7 +250,7 @@ class ContentServiceTest {
 
         command.run(arguments);
         assertThat(notices).singleElement().asString()
-                .startsWith("LearningE test: Nội dung: server đã lên content_version 1 (")
+                .startsWith("📢 [Tin] LearningE test: Nội dung: server đã lên content_version 1 (")
                 .contains("T01", "…");
         command.run(arguments);
         assertThat(notices).hasSize(1);

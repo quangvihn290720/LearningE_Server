@@ -25,6 +25,7 @@ import org.slf4j.LoggerFactory;
  *   <li>{@link Channel#NOTIFY}: bản tin, đăng ký, nội dung, để xem ({@code NOTIFY_WEBHOOK_URL}, thiếu thì dùng kênh
  *   trên)</li>
  * </ul>
+ * Mỗi tin mở đầu bằng nhãn kênh ({@link Channel#tag()}) để phân biệt khi hai kênh dùng chung một URL.
  * Luật: không URL thì không gửi gì; mỗi loại tối đa một tin trong {@link #MIN_INTERVAL}; gửi trên luồng riêng, lỗi chỉ
  * ghi log mức WARN (ERROR sẽ làm {@code check.sh} báo động) và không bao giờ ném ra cho người gọi. Chỉ gửi số đếm: lớp
  * này còn che email, IP (v4, v6), UUID và chuỗi hex dài phòng khi lọt vào.
@@ -46,8 +47,21 @@ public final class DevNotifier implements AutoCloseable {
     private static final Pattern LONG_HEX = Pattern.compile("\\b[0-9a-fA-F]{24,}\\b");
 
     public enum Channel {
-        ALERT,
-        NOTIFY
+        ALERT("🚨 [Cảnh báo] "),
+        NOTIFY("📢 [Tin] ");
+
+        private final String tag;
+
+        Channel(String tag) {
+            this.tag = tag;
+        }
+
+        /**
+         * Nhãn ở đầu tin của kênh, gồm cả khoảng trắng cuối.
+         */
+        public String tag() {
+            return tag;
+        }
     }
 
     private final String alertUrl;
@@ -116,7 +130,7 @@ public final class DevNotifier implements AutoCloseable {
             }
             lastSent.put(type, now);
         }
-        String message = format(text);
+        String message = format(channel, text);
         try {
             executor.execute(() -> deliver(url, type, message));
             return true;
@@ -142,8 +156,8 @@ public final class DevNotifier implements AutoCloseable {
         }
     }
 
-    String format(String text) {
-        String message = "LearningE" + label + ": " + scrub(text == null ? "" : text.strip());
+    String format(Channel channel, String text) {
+        String message = channel.tag() + "LearningE" + label + ": " + scrub(text == null ? "" : text.strip());
         if (message.length() <= MAX_LENGTH) {
             return message;
         }

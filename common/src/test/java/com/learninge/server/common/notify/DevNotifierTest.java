@@ -38,7 +38,7 @@ class DevNotifierTest {
     void notifyFallsBackToAlertChannel() {
         DevNotifier notifier = notifier(ALERT, null);
         notifier.send(Channel.NOTIFY, "digest", "bản tin");
-        assertThat(sent).containsExactly(ALERT + " LearningE prod: bản tin");
+        assertThat(sent).containsExactly(ALERT + " 📢 [Tin] LearningE prod: bản tin");
     }
 
     @Test
@@ -46,7 +46,8 @@ class DevNotifierTest {
         DevNotifier notifier = notifier(ALERT, NOTIFY);
         notifier.send(Channel.ALERT, "a", "lỗi");
         notifier.send(Channel.NOTIFY, "n", "tin");
-        assertThat(sent).containsExactly(ALERT + " LearningE prod: lỗi", NOTIFY + " LearningE prod: tin");
+        assertThat(sent).containsExactly(ALERT + " 🚨 [Cảnh báo] LearningE prod: lỗi",
+                NOTIFY + " 📢 [Tin] LearningE prod: tin");
     }
 
     @Test
@@ -86,7 +87,7 @@ class DevNotifierTest {
     @Test
     void longMessagesAreCut() {
         DevNotifier notifier = notifier(ALERT, null);
-        assertThat(notifier.format("x".repeat(5000))).hasSize(DevNotifier.MAX_LENGTH).endsWith("…");
+        assertThat(notifier.format(Channel.ALERT, "x".repeat(5000))).hasSize(DevNotifier.MAX_LENGTH).endsWith("…");
     }
 
     @Test
@@ -95,7 +96,7 @@ class DevNotifierTest {
         DevNotifier notifier = new DevNotifier(ALERT, null, "", (url, text) -> delivered.add(text), clock);
         notifier.send(Channel.ALERT, "a", "một");
         notifier.close();
-        assertThat(delivered).containsExactly("LearningE: một");
+        assertThat(delivered).containsExactly("🚨 [Cảnh báo] LearningE: một");
     }
 
     @Test
@@ -144,10 +145,10 @@ class DevNotifierTest {
     @Test
     void formatIsNullSafeAndNeverSplitsAnEmoji() {
         DevNotifier notifier = notifier(ALERT, null);
-        assertThat(notifier.format(null)).isEqualTo("LearningE prod: ");
-        String prefix = "LearningE prod: ";
+        assertThat(notifier.format(Channel.NOTIFY, null)).isEqualTo("📢 [Tin] LearningE prod: ");
+        String prefix = "🚨 [Cảnh báo] LearningE prod: ";
         String text = "x".repeat(DevNotifier.MAX_LENGTH - 2 - prefix.length()) + "😀😀😀";
-        String cut = notifier.format(text);
+        String cut = notifier.format(Channel.ALERT, text);
         assertThat(cut).endsWith("…").hasSizeLessThanOrEqualTo(DevNotifier.MAX_LENGTH);
         assertThat(Character.isHighSurrogate(cut.charAt(cut.length() - 2))).isFalse();
     }

@@ -2,6 +2,7 @@
 # Gửi một tin cho nhóm dev qua webhook (Discord, Slack). Hai kênh:
 #   alert   ALERT_WEBHOOK_URL: lỗi, bảo mật, phải xử lý
 #   notify  NOTIFY_WEBHOOK_URL: bản tin, tài khoản mới, nội dung, bản mới; trống thì dùng ALERT_WEBHOOK_URL
+# Tin mở đầu bằng nhãn kênh (🚨 [Cảnh báo], 📢 [Tin]) để phân biệt khi hai kênh dùng chung một URL.
 # Biến lấy từ môi trường, không có thì từ deploy/.env (NOTIFY_ENV_FILE để đổi tệp). Không URL nào thì không gửi gì.
 #   deploy/notify.sh alert "nội dung"                  chạy thẳng
 #   . deploy/notify.sh; notify_send notify "nội dung"   trong script khác
@@ -38,10 +39,11 @@ notify_url() {
 }
 
 notify_send() {
-  local url text
+  local url tag text
   url=$(notify_url "$1")
   [ -n "$url" ] || return 0
-  text=$(printf 'LearningE %s: %s' "$(hostname)" "$2" | sed 's/\\/\\\\/g; s/"/\\"/g; s/\t/ /g' \
+  if [ "$1" = notify ]; then tag='📢 [Tin]'; else tag='🚨 [Cảnh báo]'; fi
+  text=$(printf '%s LearningE %s: %s' "$tag" "$(hostname)" "$2" | sed 's/\\/\\\\/g; s/"/\\"/g; s/\t/ /g' \
     | awk '{printf "%s\\n", $0}')
   # Qua stdin: đối số dòng lệnh bị đổi bảng mã trên Windows. Không in URL (chứa khóa của webhook).
   printf '{"text":"%s","content":"%s"}' "$text" "$text" \

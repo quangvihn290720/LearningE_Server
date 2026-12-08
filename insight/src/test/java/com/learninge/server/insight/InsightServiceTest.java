@@ -293,7 +293,7 @@ class InsightServiceTest {
 
         assertThat(sent).hasSize(1);
         assertThat(sent.getFirst())
-                .startsWith("LearningE test: Bản tin ngày 12/11/2026")
+                .startsWith("📢 [Tin] LearningE test: Bản tin ngày 12/11/2026")
                 .contains("Tài khoản: +1 mới, 1 đã xóa", "Người học hoạt động: 2", "Thẻ đã ôn: 10, quiz: 2",
                         "XP: 15", "Lỗi máy chủ (lời gọi từ app): 4")
                 .doesNotContain(U, V);

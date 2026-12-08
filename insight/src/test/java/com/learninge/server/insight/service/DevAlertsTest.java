@@ -115,7 +115,7 @@ class DevAlertsTest {
         assertThat(notices).isEmpty();
         clock.advance(Duration.ofMinutes(20));
         dev.tick();
-        assertThat(notices).containsExactly("LearningE prod: +3 tài khoản mới trong 30 phút (hôm nay: 12)");
+        assertThat(notices).containsExactly("📢 [Tin] LearningE prod: +3 tài khoản mới trong 30 phút (hôm nay: 12)");
         assertThat(alerts).isEmpty();
     }
 
@@ -222,6 +222,6 @@ class DevAlertsTest {
         mongoDown[0] = false;
         clock.advance(Duration.ofMinutes(1));
         dev.tick();
-        assertThat(notices).containsExactly("LearningE prod: +2 tài khoản mới trong 30 phút (hôm nay: 5)");
+        assertThat(notices).containsExactly("📢 [Tin] LearningE prod: +2 tài khoản mới trong 30 phút (hôm nay: 5)");
     }
 }

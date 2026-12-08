@@ -195,6 +195,8 @@ Hai kênh webhook (Discord, Slack), đặt trong `deploy/.env`. Không URL nào 
 
 Luật chung:
 
+- Tin alert mở đầu bằng `🚨 [Cảnh báo]`, tin notify bằng `📢 [Tin]`, nên vẫn phân biệt được khi hai kênh dùng
+  chung một URL.
 - Chỉ số đếm: không email, nickname, tên hiển thị, IP, mã băm người dùng. Bộ lọc còn che email, IPv4, IPv6, UUID,
   chuỗi hex dài phòng khi lọt vào.
 - Tối đa một tin mỗi loại trong 10 phút. Webhook lỗi thì ghi log WARN và bỏ qua.

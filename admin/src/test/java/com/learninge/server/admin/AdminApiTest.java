@@ -629,7 +629,7 @@ class AdminApiTest {
         github.checkRuns.put(head, List.of(Map.of("name", "build", "status", "completed", "conclusion", "success"),
                 Map.of("name", "images", "status", "completed", "conclusion", "skipped")));
         client.post().uri("/api/publish").exchange().expectStatus().isOk();
-        assertThat(notices).singleElement().asString().startsWith("LearningE test: Đưa lên app: đã gộp PR #")
+        assertThat(notices).singleElement().asString().startsWith("📢 [Tin] LearningE test: Đưa lên app: đã gộp PR #")
                 .doesNotContain("vinh");
 
         assertThat(github.branches).doesNotContainKey("content/admin");
@@ -667,7 +667,7 @@ class AdminApiTest {
                     .exchange().expectStatus().isUnauthorized();
         }
         assertThat(alerts).singleElement().asString()
-                .isEqualTo("LearningE test: Bảo mật: trang admin bị đăng nhập sai hơn 3 lần trong 10 phút");
+                .isEqualTo("🚨 [Cảnh báo] LearningE test: Bảo mật: trang admin bị đăng nhập sai hơn 3 lần trong 10 phút");
         anonymous.post().uri("/api/login").contentType(MediaType.APPLICATION_JSON)
                 .header("X-Forwarded-For", "203.0.113.9")
                 .bodyValue(JSON.writeValueAsString(Map.of("user", "x", "password", "y")))
