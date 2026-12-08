@@ -295,7 +295,7 @@ button.wide { width: 100%; min-height: 44px; font-size: 15px; margin-top: 8px; }
   .publish { padding: 8px 12px; gap: 8px; flex-wrap: nowrap; }
   .publish .state { min-width: 0; gap: 8px; }
   .publish .title { font-size: 14px; line-height: 18px; }
-  .publish .detail { display: none; }
+  .publish .detail:not(.keep) { display: none; }
   .publish > button { min-height: 36px; padding: 0 12px; font-size: 14px; border-radius: 10px; }
   main { padding: 20px 16px 120px; }
   .page-head h1 { font-size: 22px; line-height: 30px; }

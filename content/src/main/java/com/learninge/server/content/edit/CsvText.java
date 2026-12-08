@@ -22,7 +22,7 @@ public final class CsvText {
      */
     private static final Pattern SEP = Pattern.compile("sep=(\\\\t|[,;\t|])[ ]*(\n|$)", Pattern.CASE_INSENSITIVE);
     /**
-     * Thứ tự ưu tiên khi hai dấu ngang nhau.
+     * Các dấu được đoán; thứ tự này chỉ dùng khi chấm phẩy và tab ngang nhau.
      */
     private static final char[] CANDIDATES = {';', '\t', ','};
     private static final int EVEN_ROWS = 10;
@@ -47,21 +47,31 @@ public final class CsvText {
      * Mọi bản ghi không trống, ô đã bỏ dấu {@code '} chống công thức (xem {@link #escape}). Nhận dòng đầu
      * {@code sep=;} của Excel; không có thì đoán dấu ngăn cách (xem {@link #delimiter}).
      */
-    public static List<Row> read(String text) {
+    /**
+     * Các bản ghi đọc được, và ghi chú khi dấu ngăn cách chỉ là đoán khi hai dấu ngang nhau.
+     */
+    public record Table(List<Row> rows, String note) {
+    }
+
+    /**
+     * Mọi bản ghi không trống, ô đã bỏ dấu {@code '} chống công thức (xem {@link #escape}). Nhận dòng đầu
+     * {@code sep=;} của Excel; không có thì đoán dấu ngăn cách (xem {@link #guess}).
+     */
+    public static Table read(String text) {
         String content = text.startsWith(BOM) ? text.substring(1) : text;
         // Vài công cụ cũ chỉ dùng CR để xuống dòng.
         content = content.replace("\r\n", "\n").replace('\r', '\n');
-        char delimiter;
+        Guess guess;
         Matcher sep = SEP.matcher(content);
         if (sep.lookingAt()) {
-            delimiter = sep.group(1).equals("\\t") ? '\t' : sep.group(1).charAt(0);
+            guess = new Guess(sep.group(1).equals("\\t") ? '\t' : sep.group(1).charAt(0), false);
             // Giữ một dòng trống để số dòng báo lỗi vẫn đúng.
             content = "\n" + content.substring(sep.end());
         } else {
-            delimiter = delimiter(content);
+            guess = guess(content);
         }
         List<Row> rows = new ArrayList<>();
-        for (Row row : split(content, delimiter)) {
+        for (Row row : split(content, guess.delimiter())) {
             if (!row.isBlank()) {
                 rows.add(new Row(row.line(), row.cells().stream().map(CsvText::unescape).toList()));
             }
@@ -69,31 +79,76 @@ public final class CsvText {
         if (rows.isEmpty()) {
             throw new IllegalArgumentException("Tệp CSV không có dòng nào");
         }
-        return rows;
+        String note = guess.tied() ? "Đoán dấu ngăn cách là " + name(guess.delimiter())
+                + "; nếu sai, thêm dòng tiêu đề hoặc dòng sep=, (hay sep=;) ở đầu tệp" : null;
+        return new Table(rows, note);
     }
 
     /**
-     * Dấu xuất hiện nhiều nhất ngoài dấu nháy ở bản ghi đầu. Bằng nhau thì chọn dấu cho số ô đều nhau ở các dòng đầu;
-     * vẫn bằng thì ưu tiên chấm phẩy (Excel máy Việt), rồi tab, rồi phẩy. Không có dấu nào thì là phẩy.
+     * {@code tied}: hai dấu ngang nhau cả về số lần lẫn độ đều của số ô, phải đoán.
      */
+    record Guess(char delimiter, boolean tied) {
+    }
+
     static char delimiter(String content) {
+        return guess(content).delimiter();
+    }
+
+    /**
+     * Dấu xuất hiện nhiều nhất ngoài dấu nháy ở bản ghi đầu. Bằng nhau thì chọn dấu cho số ô đều nhau ở các dòng đầu.
+     * Vẫn bằng thì chọn phẩy, trừ khi tách bằng chấm phẩy cho cột đầu (từ, câu hỏi) sạch mà tách bằng phẩy thì không.
+     * Không có dấu nào thì là phẩy.
+     */
+    static Guess guess(String content) {
         String first = firstRecord(content);
-        char best = ',';
+        List<Character> best = new ArrayList<>();
         long bestCount = 0;
-        boolean bestEven = false;
         for (char candidate : CANDIDATES) {
             long count = countOutsideQuotes(first, candidate);
-            if (count == 0 || count < bestCount) {
-                continue;
-            }
-            boolean even = evenCells(content, candidate);
-            if (count > bestCount || even && !bestEven) {
-                best = candidate;
+            if (count > bestCount) {
+                best.clear();
                 bestCount = count;
-                bestEven = even;
+            }
+            if (count > 0 && count == bestCount) {
+                best.add(candidate);
             }
         }
-        return best;
+        if (best.size() <= 1) {
+            return new Guess(best.isEmpty() ? ',' : best.getFirst(), false);
+        }
+        List<Character> even = best.stream().filter(c -> evenCells(content, c)).toList();
+        List<Character> pool = even.isEmpty() ? best : even;
+        if (pool.size() == 1) {
+            return new Guess(pool.getFirst(), false);
+        }
+        char pick = pool.contains(',') ? ',' : pool.getFirst();
+        if (pool.contains(';') && pool.contains(',') && cleanFirstCells(content, ';')
+                && !cleanFirstCells(content, ',')) {
+            pick = ';';
+        }
+        return new Guess(pick, true);
+    }
+
+    /**
+     * Ô đầu của các dòng đầu không chứa dấu ngăn cách nào khi tách bằng {@code delimiter}.
+     */
+    private static boolean cleanFirstCells(String content, char delimiter) {
+        try {
+            return split(content, delimiter).stream()
+                    .filter(r -> !r.isBlank())
+                    .limit(EVEN_ROWS)
+                    .allMatch(r -> r.cells().getFirst().chars().noneMatch(c -> c == ',' || c == ';' || c == '\t'));
+        } catch (IllegalArgumentException unclosedQuote) {
+            return false;
+        }
+    }
+
+    private static String name(char delimiter) {
+        return switch (delimiter) {
+            case ',' -> "dấu phẩy";
+            case ';' -> "dấu chấm phẩy";
+            default -> "tab";
+        };
     }
 
     private static String firstRecord(String content) {

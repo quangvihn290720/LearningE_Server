@@ -5,6 +5,7 @@ import com.learninge.server.content.domain.ContentBundle.Word;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -60,8 +61,12 @@ public final class WordCsv {
     }
 
     static Parsed parse(String text) {
-        List<CsvText.Row> rows = CsvText.read(text);
+        CsvText.Table table = CsvText.read(text);
+        List<CsvText.Row> rows = table.rows();
         List<String> notes = new ArrayList<>();
+        if (table.note() != null) {
+            notes.add(table.note());
+        }
         List<String> header = header(rows.getFirst(), notes);
         List<CsvText.Row> data = header == null ? rows : rows.subList(1, rows.size());
         List<Line> lines = new ArrayList<>();
@@ -118,7 +123,7 @@ public final class WordCsv {
                 unknown.add(cell.strip());
             }
         }
-        if (!looksLikeHeader(first, NAMES, 2)) {
+        if (!looksLikeHeader(first, NAMES)) {
             return null;
         }
         if (!unknown.isEmpty()) {
@@ -136,23 +141,21 @@ public final class WordCsv {
     }
 
     /**
-     * Dòng đầu là tiêu đề khi có một tên cột chính (đúng tên trường như {@code term}, {@code meaning}, hoặc tên tiếng
-     * Việt có dấu), hoặc có từ {@code enoughKnown} tên cột phụ trở lên. Một từ tiếng Anh thường như "word" đứng một
-     * mình vẫn là dữ liệu.
+     * Dòng đầu là tiêu đề khi tên cột của nó chỉ tới ít nhất hai trường khác nhau, hoặc một trường nếu dòng chỉ có một
+     * ô. Nhờ vậy dòng dữ liệu như {@code word,từ} hay {@code example,ví dụ} (cả hai ô cùng chỉ một trường) không bị
+     * nuốt làm tiêu đề. Tên một chữ cái (lựa chọn "a", "b" của câu hỏi) không tính.
      */
-    static boolean looksLikeHeader(CsvText.Row first, Map<String, String> names, long enoughKnown) {
-        long known = 0;
+    static boolean looksLikeHeader(CsvText.Row first, Map<String, String> names) {
+        Set<String> fields = new HashSet<>();
         for (String cell : first.cells()) {
             String name = CsvText.columnName(cell);
             String field = names.get(name);
-            if (field != null && (field.equals(name) || name.chars().anyMatch(c -> c > 127))) {
-                return true;
-            }
-            if (field != null) {
-                known++;
+            if (field != null && name.length() > 1) {
+                fields.add(field);
             }
         }
-        return known >= enoughKnown;
+        long cells = first.cells().stream().filter(c -> !c.isBlank()).count();
+        return fields.size() >= 2 || fields.size() == 1 && cells == 1;
     }
 
     private static boolean extra(CsvText.Row row, int size) {

@@ -258,7 +258,8 @@ async function refreshStatus() {
 
 function renderPublish() {
   const line = (dot, title, detail, extra) => el('div', { class: 'state' }, el('span', { class: 'dot ' + dot }),
-    el('div', {}, el('div', { class: 'title' }, title), detail ? el('div', { class: 'detail' }, detail) : null, extra));
+    // Lý do xấu (kiểm tra lỗi, xung đột) luôn hiện, kể cả trên màn hẹp.
+    el('div', {}, el('div', { class: 'title' }, title), detail ? el('div', { class: 'detail' + (dot === 'bad' ? ' keep' : '') }, detail) : null, extra));
   const button = el('button', { type: 'button', class: 'primary big', onclick: publish }, icon('send'), 'Đưa lên app');
   if (!status) {
     publishBox.replaceChildren(line('wait', 'Đang xem có gì chờ đưa lên…'), button);
@@ -1139,7 +1140,7 @@ function csvDialog({ kind, ctx, apply = null }) {
           method: 'POST', headers: { ...WRITE, 'Content-Type': 'text/csv; charset=utf-8' }, body: choice.text,
         });
         closeDialog();
-        await afterSave(saved, 'tệp ' + choice.file.name + (saved.summary ? ' (' + saved.summary + ' ' + help.unit + ')' : ''));
+        await afterSave(saved, 'tệp ' + choice.file.name + (saved.summary ? ' (' + saved.summary + ')' : ''));
         if (kind === 'deck') await reloadDeck(ctx, saved); else await reloadExam(ctx, saved, null);
       } catch (e) {
         done();

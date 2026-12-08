@@ -226,7 +226,8 @@ class ContentEditorTest {
         questions.add(questions.removeFirst());
         ContentEditor.SavedExam saved = ContentEditor.saveExam(bundle, lock, examsSource(),
                 withQuestions(e01, questions));
-        assertThat(saved.changes()).isEmpty();
+        assertThat(saved.changes()).containsExactly(ContentEditor.Change.REORDERED);
+        assertThat(saved.changes().getFirst()).hasToString("đổi thứ tự câu");
         assertThat(saved.exam().version()).isEqualTo(2);
         assertThat(saved.warnings()).singleElement().asString().contains("câu 1 → 6");
     }

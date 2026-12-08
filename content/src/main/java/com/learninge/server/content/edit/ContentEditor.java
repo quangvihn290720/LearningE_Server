@@ -37,9 +37,14 @@ public final class ContentEditor {
      * Một dòng thay đổi: {@code +} thêm, {@code ~} sửa, {@code -} xóa.
      */
     public record Change(char kind, String uid, String term) {
+        /**
+         * Đề chỉ đổi thứ tự câu, không thêm, sửa, xóa câu nào.
+         */
+        public static final Change REORDERED = new Change('#', "", "đổi thứ tự câu");
+
         @Override
         public String toString() {
-            return kind + " " + uid + " " + term;
+            return kind == '#' ? term : kind + " " + uid + " " + term;
         }
     }
 
@@ -213,6 +218,10 @@ public final class ContentEditor {
             }
         }
         old.values().forEach(q -> changes.add(new Change('-', "câu " + q.number(), shortText(q.question()))));
+        if (changes.isEmpty() && !before.stream().map(CsvImport::key).toList()
+                .equals(after.stream().map(CsvImport::key).toList())) {
+            changes.add(Change.REORDERED);
+        }
         return changes;
     }
 

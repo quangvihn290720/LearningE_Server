@@ -67,8 +67,12 @@ public final class QuestionCsv {
     }
 
     static Parsed parse(String text) {
-        List<CsvText.Row> rows = CsvText.read(text);
+        CsvText.Table table = CsvText.read(text);
+        List<CsvText.Row> rows = table.rows();
         List<String> notes = new ArrayList<>();
+        if (table.note() != null) {
+            notes.add(table.note());
+        }
         List<String> header = header(rows.getFirst(), notes);
         List<CsvText.Row> data = header == null ? rows : rows.subList(1, rows.size());
         List<Line> lines = new ArrayList<>();
@@ -139,9 +143,8 @@ public final class QuestionCsv {
     }
 
     /**
-     * Tên trường của từng cột nếu dòng đầu là tiêu đề (có một tên cột chính như {@code question}, {@code correct}
-     * hoặc tên tiếng Việt có dấu); {@code null} nếu là dữ liệu. Tên một chữ như "a", "b" có thể là lựa chọn nên
-     * không tính.
+     * Tên trường của từng cột nếu dòng đầu là tiêu đề (cùng luật với bộ từ, xem {@link WordCsv#looksLikeHeader});
+     * {@code null} nếu là dữ liệu. Tên một chữ như "a", "b" có thể là lựa chọn nên không tính.
      */
     private static List<String> header(CsvText.Row first, List<String> notes) {
         List<String> names = new ArrayList<>();
@@ -154,7 +157,7 @@ public final class QuestionCsv {
                 unknown.add(cell.strip());
             }
         }
-        if (!WordCsv.looksLikeHeader(first, NAMES, Integer.MAX_VALUE)) {
+        if (!WordCsv.looksLikeHeader(first, NAMES)) {
             return null;
         }
         if (!unknown.isEmpty()) {

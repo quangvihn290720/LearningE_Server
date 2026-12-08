@@ -335,7 +335,7 @@ public class AdminController {
             }, user);
             log.info("admin_import user={} deck={} changes={} sha={}", user, code, saved.changes().size(),
                     saved.sha());
-            return ok(saved(saved));
+            return ok(saved(saved, "từ"));
         });
     }
 
@@ -356,7 +356,7 @@ public class AdminController {
                     request.sha(), new DeckFile(withCode, blankToNull(request.source()), words), user);
             log.info("admin_save user={} deck={} changes={} sha={}", user, code, result.changes().size(),
                     result.sha());
-            return ok(saved(result));
+            return ok(saved(result, "từ"));
         });
     }
 
@@ -450,7 +450,7 @@ public class AdminController {
             }, user);
             log.info("admin_import user={} exam={} changes={} sha={}", user, code, saved.changes().size(),
                     saved.sha());
-            return ok(saved(saved));
+            return ok(saved(saved, "câu"));
         });
     }
 
@@ -471,7 +471,7 @@ public class AdminController {
             ContentWorkspace.Result result = workspace.saveExam(request.sha(), edited, user);
             log.info("admin_save user={} exam={} changes={} sha={}", user, code, result.changes().size(),
                     result.sha());
-            return ok(saved(result));
+            return ok(saved(result, "câu"));
         });
     }
 
@@ -566,12 +566,15 @@ public class AdminController {
         }
     }
 
-    private static Map<String, Object> saved(ContentWorkspace.Result result) {
+    /**
+     * {@code unit}: "từ" hoặc "câu", cho dòng tóm tắt như "+1 ~2 từ".
+     */
+    private static Map<String, Object> saved(ContentWorkspace.Result result, String unit) {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("sha", result.sha());
         body.put("pull_request", result.pullRequest());
         body.put("version", result.version());
-        body.put("summary", ContentWorkspace.summary(result.changes(), "", "").strip());
+        body.put("summary", ContentWorkspace.summary(result.changes(), unit, ""));
         body.put("changes", result.changes().stream().map(ContentEditor.Change::toString).toList());
         body.put("warnings", result.warnings());
         return body;

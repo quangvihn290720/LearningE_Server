@@ -222,6 +222,37 @@ class CsvImportTest {
                 .containsExactly("bread", "bánh mì gối");
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"word,từ", "example,ví dụ", "term,thuật ngữ", "meaning,nghĩa", "pos,từ loại"})
+    void aFirstRowWhoseCellsNameTheSameFieldIsAWordNotAHeader(String first) {
+        Result<Word> result = words(first + "\nkite,cái diều\n", Mode.ADD);
+        assertThat(result.errors()).isEmpty();
+        assertThat(result.count('+')).isEqualTo(2);
+        assertThat(result.rows().getFirst().line()).isEqualTo(1);
+        assertThat(result.rows().getFirst().item().term()).isEqualTo(first.substring(0, first.indexOf(',')));
+    }
+
+    @Test
+    void rowsNamingTwoFieldsAreHeaders() {
+        assertThat(words("uid,example\nT05-0002,Fresh bread.\n", Mode.ADD).items().get(1).example())
+                .isEqualTo("Fresh bread.");
+        assertThat(words("term,example\nkite,Fly a kite.\n", Mode.ADD).errors()).singleElement().asString()
+                .contains("không có cột meaning");
+    }
+
+    @Test
+    void aTiedDelimiterPrefersCommaAndSaysItGuessed() {
+        Result<Word> result = words("kite,cái diều; con diều\n", Mode.ADD);
+        assertThat(result.errors()).isEmpty();
+        assertThat(result.items().getLast()).extracting(Word::term, Word::meaning)
+                .containsExactly("kite", "cái diều; con diều");
+        assertThat(result.notes()).singleElement().asString()
+                .startsWith("Đoán dấu ngăn cách là dấu phẩy").contains("sep=,");
+        // Phẩy nằm trong cột đầu khi tách bằng chấm phẩy: vẫn là chấm phẩy, và cũng báo là đoán.
+        assertThat(CsvText.guess("a;b,c\nd;e,f\n")).isEqualTo(new CsvText.Guess(';', true));
+        assertThat(CsvText.guess("term,meaning\nkite,cái diều; con diều\n").tied()).isFalse();
+    }
+
     @Test
     void aFirstRowOfOrdinaryWordsIsDataNotAHeader() {
         Result<Word> result = words("back,quay lại\nword,từ ngữ\n", Mode.ADD);

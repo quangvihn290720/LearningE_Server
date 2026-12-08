@@ -169,7 +169,10 @@ public class ContentWorkspace {
                 .filter(counts::containsKey)
                 .map(k -> k + "" + counts.get(k))
                 .collect(Collectors.joining(" "));
-        return items.isEmpty() ? none : items + " " + unit;
+        if (items.isEmpty()) {
+            return changes.contains(ContentEditor.Change.REORDERED) ? ContentEditor.Change.REORDERED.term() : none;
+        }
+        return items + " " + unit;
     }
 
     /**

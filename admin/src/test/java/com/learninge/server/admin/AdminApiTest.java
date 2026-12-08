@@ -537,6 +537,9 @@ class AdminApiTest {
         Map<String, Object> saved = json(postCsv("/api/exams/E01/csv/import?mode=replace&sha=" + sha(), reordered)
                 .expectStatus().isOk());
         assertThat((List<String>) saved.get("warnings")).anyMatch(w -> w.contains("đổi số thứ tự"));
+        assertThat(saved.get("summary")).isEqualTo("đổi thứ tự câu");
+        assertThat(github.commits.get(github.branches.get("content/admin")).message())
+                .contains("content(E01): đổi thứ tự câu");
         assertThat(((List<Map<String, Object>>) exam("E01").get("questions")).getLast().get("question"))
                 .isEqualTo("Please submit the report before the ___.");
     }
