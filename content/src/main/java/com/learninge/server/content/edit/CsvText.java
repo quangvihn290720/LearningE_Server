@@ -44,10 +44,6 @@ public final class CsvText {
     }
 
     /**
-     * Mọi bản ghi không trống, ô đã bỏ dấu {@code '} chống công thức (xem {@link #escape}). Nhận dòng đầu
-     * {@code sep=;} của Excel; không có thì đoán dấu ngăn cách (xem {@link #delimiter}).
-     */
-    /**
      * Các bản ghi đọc được, và ghi chú khi dấu ngăn cách chỉ là đoán khi hai dấu ngang nhau.
      */
     public record Table(List<Row> rows, String note) {

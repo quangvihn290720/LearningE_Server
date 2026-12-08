@@ -17,6 +17,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -185,17 +186,20 @@ class ContentEditorTest {
                 withQuestions(e01, questions));
 
         assertThat(saved.exam().version()).isEqualTo(lock.items().get("E01").version() + 1);
-        assertThat(saved.exam().questions()).extracting(Question::number).containsExactly(1, 2, 3, 4, 5, 6);
+        int count = e01.questions().size();
+        assertThat(saved.exam().questions()).extracting(Question::number)
+                .containsExactlyElementsOf(IntStream.rangeClosed(1, count).boxed().toList());
         assertThat(saved.changes()).extracting(ContentEditor.Change::toString).containsExactly(
                 "~ câu 1 " + first.question(),
-                "+ câu 6 Which one is a number?",
+                "+ câu " + count + " Which one is a number?",
                 "- câu 1 " + removed.question());
         // Xóa câu 1 làm mọi câu sau lùi một số: câu trả lời cũ sẽ nằm cạnh câu hỏi khác.
         assertThat(saved.warnings()).noneMatch(w -> w.contains("bớt"))
                 .anyMatch(w -> w.contains("câu 2 → 1") && w.contains("câu 6 → 5")
                         && w.contains("nằm cạnh câu hỏi khác") && w.contains("tạo đề mới rồi ẩn đề này"));
         assertThat(saved.lock().items().get("E01").version()).isEqualTo(saved.exam().version());
-        assertThat(ContentReader.exams(saved.examsJson()).tests()).containsExactly(saved.exam());
+        assertThat(ContentReader.exams(saved.examsJson()).tests())
+                .containsExactlyElementsOf(bundle.exams().stream().map(e -> e == e01 ? saved.exam() : e).toList());
     }
 
     @Test
@@ -203,8 +207,9 @@ class ContentEditorTest {
         Exam e01 = bundle.exams().getFirst();
         ContentEditor.SavedExam saved = ContentEditor.saveExam(bundle, lock, examsSource(),
                 withQuestions(e01, e01.questions().subList(0, 2)));
-        assertThat(saved.warnings()).singleElement().asString().contains("bớt từ 6 còn 2 câu");
-        assertThat(saved.changes()).hasSize(4).allMatch(c -> c.kind() == '-');
+        int count = e01.questions().size();
+        assertThat(saved.warnings()).singleElement().asString().contains("bớt từ " + count + " còn 2 câu");
+        assertThat(saved.changes()).hasSize(count - 2).allMatch(c -> c.kind() == '-');
     }
 
     @Test
@@ -216,7 +221,7 @@ class ContentEditorTest {
                 withQuestions(e01, questions));
         assertThat(saved.warnings()).hasSize(2)
                 .anyMatch(w -> w.contains("câu 4 → 3, câu 5 → 4, câu 6 → 5") && !w.contains("câu 2 →"))
-                .anyMatch(w -> w.contains("bớt từ 6 còn 5"));
+                .anyMatch(w -> w.contains("bớt từ " + e01.questions().size() + " còn " + questions.size()));
     }
 
     @Test
@@ -228,8 +233,8 @@ class ContentEditorTest {
                 withQuestions(e01, questions));
         assertThat(saved.changes()).containsExactly(ContentEditor.Change.REORDERED);
         assertThat(saved.changes().getFirst()).hasToString("đổi thứ tự câu");
-        assertThat(saved.exam().version()).isEqualTo(2);
-        assertThat(saved.warnings()).singleElement().asString().contains("câu 1 → 6");
+        assertThat(saved.exam().version()).isEqualTo(lock.items().get("E01").version() + 1);
+        assertThat(saved.warnings()).singleElement().asString().contains("câu 1 → " + questions.size());
     }
 
     @Test
@@ -237,8 +242,8 @@ class ContentEditorTest {
         Exam e01 = bundle.exams().getFirst();
         List<Question> questions = new ArrayList<>(e01.questions());
         Question third = questions.get(2);
-        questions.set(2, new Question(3, null, third.question(), third.options(), 0, "Sửa giải thích.",
-                third.deckCode(), third.term()));
+        questions.set(2, new Question(3, third.passage(), third.question(), third.options(),
+                (third.correctIndex() + 1) % 4, "Sửa giải thích.", third.deckCode(), third.term()));
         ContentEditor.SavedExam saved = ContentEditor.saveExam(bundle, lock, examsSource(),
                 withQuestions(e01, questions));
         assertThat(saved.warnings()).isEmpty();
@@ -246,15 +251,21 @@ class ContentEditorTest {
 
     @Test
     void newExamStartsAtVersionOneAndNeedsAnUnusedCode() throws IOException {
-        Exam e02 = new Exam("E02", 7, "IELTS", "IELTS Reading — Đề 1", "Reading", 1200, null, 2,
+        // Mã kế tiếp chưa từng dùng trong content.lock thật (E04 khi đã có E01..E03).
+        int last = lock.items().keySet().stream().filter(c -> c.matches("E[0-9]{2,3}"))
+                .mapToInt(c -> Integer.parseInt(c.substring(1))).max().orElse(0);
+        String code = "E%02d".formatted(last + 1);
+        Exam fresh = new Exam(code, 7, "IELTS", "Đề thử của test", "Reading", 1200, null, 99,
                 List.of(question("Pick one", 1)), null);
-        ContentEditor.SavedExam saved = ContentEditor.saveExam(bundle, lock, examsSource(), e02);
+        ContentEditor.SavedExam saved = ContentEditor.saveExam(bundle, lock, examsSource(), fresh);
         assertThat(saved.exam().version()).isEqualTo(1);
         assertThat(saved.exam().questions().getFirst().number()).isEqualTo(1);
-        assertThat(ContentReader.exams(saved.examsJson()).tests()).extracting(Exam::code).containsExactly("E01", "E02");
+        List<Exam> written = ContentReader.exams(saved.examsJson()).tests();
+        assertThat(written.subList(0, written.size() - 1)).isEqualTo(bundle.exams());
+        assertThat(written.getLast().code()).isEqualTo(code);
 
-        for (String code : List.of("T05", "X99", "e02")) {
-            Exam bad = new Exam(code, 1, "IELTS", "x", null, 600, null, 2, List.of(question("Pick", 1)), null);
+        for (String badCode : List.of("T05", "X99", "e02")) {
+            Exam bad = new Exam(badCode, 1, "IELTS", "x", null, 600, null, 2, List.of(question("Pick", 1)), null);
             assertThatThrownBy(() -> ContentEditor.saveExam(bundle, lock, "", bad))
                     .isInstanceOf(ContentEditor.Rejected.class)
                     .hasMessageContaining("mã đề mới");

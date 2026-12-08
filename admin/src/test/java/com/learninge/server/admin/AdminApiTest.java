@@ -3,8 +3,11 @@ package com.learninge.server.admin;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.learninge.server.common.notify.DevNotifier;
+import com.learninge.server.content.domain.ContentBundle;
 import com.learninge.server.content.domain.ContentBundle.DeckFile;
+import com.learninge.server.content.domain.ContentBundle.Exam;
 import com.learninge.server.content.domain.ContentLock;
+import com.learninge.server.content.service.ContentReader;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -43,10 +46,17 @@ class AdminApiTest {
     private WebTestClient client;
     private Path users;
     private AdminProperties properties;
+    /**
+     * Nội dung thật của repo mà GitHub giả bắt đầu với: test so với nó thay vì đếm cứng số câu, số đề.
+     */
+    private ContentBundle content;
+    private ContentLock contentLock;
 
     @BeforeEach
     void start(@TempDir Path dir) throws IOException {
         Path content = Path.of(System.getProperty("content.dir"));
+        this.content = ContentReader.read(content);
+        this.contentLock = ContentLock.parse(Files.readString(content.resolve("content.lock")));
         Map<String, String> files = new LinkedHashMap<>();
         try (Stream<Path> paths = Files.walk(content)) {
             for (Path file : paths.filter(Files::isRegularFile).toList()) {
@@ -401,35 +411,65 @@ class AdminApiTest {
         return copy;
     }
 
+    private Exam realExam(String code) {
+        return content.exams().stream().filter(e -> e.code().equals(code)).findFirst().orElseThrow();
+    }
+
+    /**
+     * Mã chưa từng dùng kế tiếp theo {@code content.lock} thật, ví dụ E04 khi đã có E01..E03.
+     */
+    private String nextCode(String letter) {
+        int max = contentLock.items().keySet().stream()
+                .filter(code -> code.matches(letter + "[0-9]{2,3}"))
+                .mapToInt(code -> Integer.parseInt(code.substring(1)))
+                .max()
+                .orElse(0);
+        return letter + "%02d".formatted(max + 1);
+    }
+
     @Test
     @SuppressWarnings("unchecked")
     void examsAreListedWithTheDecksAndCanBeRead() {
         Map<String, Object> state = get("/api/state");
-        assertThat((List<Map<String, Object>>) state.get("exams")).singleElement()
-                .satisfies(e -> assertThat(e).containsEntry("questions", 6).containsEntry("sample", true));
-        assertThat(state.get("next_exam_code")).isEqualTo("E02");
-        assertThat(state.get("next_deck_code")).isEqualTo("T13");
-        assertThat((List<?>) get("/api/exams").get("exams")).hasSize(1);
-        assertThat((List<?>) exam("E01").get("questions")).hasSize(6);
-        client.get().uri("/api/exams/E09").exchange().expectStatus().isNotFound();
+        List<Map<String, Object>> exams = (List<Map<String, Object>>) state.get("exams");
+        assertThat(exams).hasSize(content.exams().size());
+        assertThat(exams).extracting(e -> ((Map<String, Object>) e.get("exam")).get("code"))
+                .containsExactlyElementsOf(content.exams().stream().map(Exam::code).toList());
+        String source = ContentReader.exams(github.filesAt("main").get("content-data/exams.json")).source();
+        assertThat(exams.getFirst())
+                .containsEntry("questions", realExam("E01").questions().size())
+                .containsEntry("sample", source.startsWith("Dữ liệu mẫu"));
+        assertThat(state.get("next_exam_code")).isEqualTo(nextCode("E"));
+        assertThat(state.get("next_deck_code")).isEqualTo(nextCode("T"));
+        assertThat(contentLock.items()).doesNotContainKeys(nextCode("E"), nextCode("T"));
+        assertThat((List<?>) get("/api/exams").get("exams")).hasSize(content.exams().size());
+        assertThat((List<?>) exam("E01").get("questions")).hasSize(realExam("E01").questions().size());
+        client.get().uri("/api/exams/E99").exchange().expectStatus().isNotFound();
     }
 
     @Test
     @SuppressWarnings("unchecked")
     void savingAnExamCommitsExamsJsonAndTheLockInTheSamePullRequest() {
+        int count = realExam("E01").questions().size();
+        int version = contentLock.items().get("E01").version();
         Map<String, Object> saved = json(putExam("E01", sha(), withQuestion(exam("E01"), "Which word means hạn chót?",
                 List.of(" deadline ", "budget", "invoice", "agenda"), 0)).expectStatus().isOk());
 
-        assertThat((List<String>) saved.get("changes")).containsExactly("+ câu 7 Which word means hạn chót?");
-        assertThat(saved.get("version")).isEqualTo(2);
+        assertThat((List<String>) saved.get("changes"))
+                .containsExactly("+ câu " + (count + 1) + " Which word means hạn chót?");
+        assertThat(saved.get("version")).isEqualTo(version + 1);
         assertThat(github.pulls).hasSize(1);
         assertThat(github.commits.get(github.branches.get("content/admin")).message())
                 .contains("content(E01): +1 câu").contains("vinh");
         Map<String, String> files = github.filesAt("content/admin");
         assertThat(files.get("content-data/exams.json")).contains("\"options\": [\"deadline\", \"budget\"");
         assertThat(ContentLock.parse(files.get("content-data/content.lock")).items().get("E01").version())
-                .isEqualTo(2);
-        assertThat((List<?>) exam("E01").get("questions")).hasSize(7);
+                .isEqualTo(version + 1);
+        // Các đề khác giữ nguyên từng chữ.
+        assertThat(ContentReader.exams(files.get("content-data/exams.json")).tests().stream()
+                .filter(e -> !e.code().equals("E01")).toList())
+                .isEqualTo(content.exams().stream().filter(e -> !e.code().equals("E01")).toList());
+        assertThat((List<?>) exam("E01").get("questions")).hasSize(count + 1);
 
         // Lưu bộ từ sau đó vào cùng PR, và trạng thái liệt kê cả hai lần lưu.
         put("T05", sha(), withWord(deck("T05"), "zeppelin", "khí cầu")).expectStatus().isOk();
@@ -440,21 +480,27 @@ class AdminApiTest {
     @Test
     @SuppressWarnings("unchecked")
     void newExamCanBeCreated() {
+        String code = (String) get("/api/state").get("next_exam_code");
+        assertThat(code).isEqualTo(nextCode("E"));
         Map<String, Object> exam = new LinkedHashMap<>();
-        exam.put("code", "E02");
+        exam.put("code", code);
         exam.put("version", 1);
         exam.put("exam_tag", "IELTS");
-        exam.put("title", "IELTS Reading — Đề 1");
+        exam.put("title", "Đề thử của test");
         exam.put("duration_sec", 1200);
-        exam.put("sort_order", 2);
+        exam.put("sort_order", 99);
         exam.put("questions", List.of(Map.of("number", 1, "question", "Pick the noun",
                 "options", List.of("run", "dog", "red", "fast"), "correct_index", 1)));
 
-        Map<String, Object> saved = json(putExam("E02", sha(), exam).expectStatus().isOk());
+        Map<String, Object> saved = json(putExam(code, sha(), exam).expectStatus().isOk());
 
         assertThat(saved.get("version")).isEqualTo(1);
         assertThat((List<String>) saved.get("changes")).containsExactly("+ câu 1 Pick the noun");
-        assertThat(github.filesAt("content/admin").get("content-data/exams.json")).contains("\"code\": \"E02\"");
+        List<Exam> written = ContentReader.exams(github.filesAt("content/admin").get("content-data/exams.json"))
+                .tests();
+        assertThat(written).extracting(Exam::code).endsWith(code);
+        // Đề cũ giữ nguyên, đề mới thêm vào cuối.
+        assertThat(written.subList(0, written.size() - 1)).isEqualTo(content.exams());
     }
 
     @Test
@@ -491,7 +537,8 @@ class AdminApiTest {
         String good = file.substring(0, file.indexOf("Wrong letter"));
         Map<String, Object> saved = json(postCsv("/api/exams/E01/csv/import?mode=add&sha=" + sha(), good)
                 .expectStatus().isOk());
-        assertThat((List<String>) saved.get("changes")).containsExactly("+ câu 7 Which word means hạn chót?");
+        assertThat((List<String>) saved.get("changes")).containsExactly(
+                "+ câu " + (realExam("E01").questions().size() + 1) + " Which word means hạn chót?");
         assertThat(github.filesAt("content/admin").get("content-data/exams.json")).contains("deadline = hạn chót\"");
     }
 
@@ -535,13 +582,16 @@ class AdminApiTest {
         List<String> lines = new ArrayList<>(csv.lines().toList());
         lines.add(lines.remove(1));
         String reordered = String.join("\r\n", lines) + "\r\n";
+        List<ContentBundle.Question> questions = realExam("E01").questions();
+        // Mỗi câu một dòng: tệp phải có đúng tiêu đề + số câu, không thì phép đổi chỗ trên không như ý.
+        assertThat(lines).hasSize(questions.size() + 1);
 
         Map<String, Object> preview = json(postCsv("/api/exams/E01/csv/preview?mode=replace", reordered)
                 .expectStatus().isOk());
         assertThat(preview.get("changed")).isEqualTo(true);
         assertThat((List<?>) preview.get("rows")).isEmpty();
         assertThat((List<String>) preview.get("warnings"))
-                .anyMatch(w -> w.contains("câu 1 → 6") && w.contains("tạo đề mới rồi ẩn đề này"));
+                .anyMatch(w -> w.contains("câu 1 → " + questions.size()) && w.contains("tạo đề mới rồi ẩn đề này"));
 
         Map<String, Object> saved = json(postCsv("/api/exams/E01/csv/import?mode=replace&sha=" + sha(), reordered)
                 .expectStatus().isOk());
@@ -550,7 +600,7 @@ class AdminApiTest {
         assertThat(github.commits.get(github.branches.get("content/admin")).message())
                 .contains("content(E01): đổi thứ tự câu");
         assertThat(((List<Map<String, Object>>) exam("E01").get("questions")).getLast().get("question"))
-                .isEqualTo("Please submit the report before the ___.");
+                .isEqualTo(questions.getFirst().question());
     }
 
     @Test
