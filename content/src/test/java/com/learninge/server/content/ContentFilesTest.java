@@ -17,9 +17,11 @@ import com.learninge.server.content.tool.DeckCsv;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.PrintStream;
+import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Stream;
@@ -31,21 +33,44 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 /**
- * Luật soạn nội dung: kiểm chính content-data của repo (cổng CI) và công cụ soạn, không cần MongoDB.
+ * Luật soạn nội dung, không cần MongoDB. Hai bài kiểm chính content-data của repo (cổng CI); mọi bài sửa thử đều chạy
+ * trên bản chép của bộ dữ liệu cố định {@code fixture-content}, để việc sửa nội dung thật qua trang quản trị không làm
+ * hỏng test.
  */
 class ContentFilesTest {
     private static final Path REPO = Path.of(System.getProperty("content.dir"));
+    private static final Path FIXTURE = fixture();
 
     @TempDir
     Path dir;
 
+    private static Path fixture() {
+        try {
+            return Path.of(ContentFilesTest.class.getResource("/fixture-content").toURI());
+        } catch (URISyntaxException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     @BeforeEach
-    void copyRepositoryContent() throws IOException {
-        try (Stream<Path> paths = Files.walk(REPO)) {
+    void copyFixtureContent() throws IOException {
+        copy(FIXTURE);
+        tool("lock");
+    }
+
+    /**
+     * Thay bản chép trong {@code dir} bằng content-data thật của repo (cho hai bài kiểm toàn bộ nội dung thật).
+     */
+    private void useRepositoryContent() throws IOException {
+        copy(REPO);
+    }
+
+    private void copy(Path source) throws IOException {
+        try (Stream<Path> paths = Files.walk(source)) {
             for (Path path : paths.filter(Files::isRegularFile).toList()) {
-                Path target = dir.resolve(REPO.relativize(path).toString());
+                Path target = dir.resolve(source.relativize(path).toString());
                 Files.createDirectories(target.getParent());
-                Files.copy(path, target);
+                Files.copy(path, target, StandardCopyOption.REPLACE_EXISTING);
             }
         }
     }
@@ -85,6 +110,7 @@ class ContentFilesTest {
 
     @Test
     void repositoryContentIsValidAndMatchesItsLock() throws IOException {
+        useRepositoryContent();
         assertThat(tool("check")).contains("hợp lệ");
     }
 
@@ -152,6 +178,7 @@ class ContentFilesTest {
 
     @Test
     void everyDeckSurvivesCsvAndJsonUnchanged() throws IOException {
+        useRepositoryContent();
         for (var file : read().decks()) {
             String code = file.deck().code();
             Path csv = dir.resolve(code + ".csv");
@@ -188,7 +215,7 @@ class ContentFilesTest {
         fails("thừa cột", "import", "T05", csv.toString());
         Files.write(csv, new byte[]{(byte) 0xE1, 'a', '\n'});
         fails("không phải UTF-8", "import", "T05", csv.toString());
-        assertThat(dir.resolve("decks/T05.json")).hasSameTextualContentAs(REPO.resolve("decks/T05.json"));
+        assertThat(dir.resolve("decks/T05.json")).hasSameTextualContentAs(FIXTURE.resolve("decks/T05.json"));
         tool("check");
     }
 
@@ -209,6 +236,7 @@ class ContentFilesTest {
     void aNewDeckNeedsItsDetailsBeforeItCanBeLocked() throws IOException {
         Path csv = dir.resolve("a.csv");
         Files.writeString(csv, "uid,term,reading,pos,meaning,example,example_translation\n,volcano,,,núi lửa,,\n");
+        assertThat(lock().items()).doesNotContainKey("T16");
         tool("new", "T16", csv.toString());
         fails("T16: thiếu name", "lock");
         editDeck("T16", "\"name\": \"\"", "\"name\": \"Thiên nhiên\"");
@@ -258,7 +286,7 @@ class ContentFilesTest {
             exams.json | "exam_tag": "TOEIC" | "exam_tag": null | exam_tag: null
             exams.json | "duration_sec": 1200 | "duration_sec": 59 | duration_sec
             exams.json | "part_label": "Part 5" | "part_label": "Part 5 rất rất rất rất rất rất rất rất dài" | part_label dài quá 40
-            exams.json | "options": ["deadline", | "options": [" deadline", | lựa chọn thừa khoảng trắng
+            exams.json | "options": ["dog", | "options": [" dog", | lựa chọn thừa khoảng trắng
             """)
     void everyContentRuleHasItsOwnMessage(String file, String from, String to, String message)
             throws IOException {

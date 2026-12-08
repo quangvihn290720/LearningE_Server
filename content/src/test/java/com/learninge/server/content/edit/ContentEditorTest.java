@@ -93,14 +93,16 @@ class ContentEditorTest {
 
     @Test
     void newDeckStartsAtVersionOneWithFreshUids() {
-        Deck deck = new Deck("T16", 99, "Thời tiết", "Weather", null, "en", null, "A1", null, 116, null);
+        // T999: mã admin không bao giờ gợi ý, nên không đụng bộ thật dù nội dung thật thêm bộ mới.
+        assertThat(lock.items()).doesNotContainKey("T999");
+        Deck deck = new Deck("T999", 99, "Thời tiết", "Weather", null, "en", null, "A1", null, 116, null);
         DeckFile edited = new DeckFile(deck, "Tự soạn", List.of(word(null, "rain", "mưa"), word(null, "snow", "tuyết")));
 
         ContentEditor.Saved saved = ContentEditor.save(bundle, lock, edited);
 
         assertThat(saved.deck().deck().version()).isEqualTo(1);
-        assertThat(saved.deck().words()).extracting(Word::uid).containsExactly("T16-0001", "T16-0002");
-        assertThat(saved.lock().items()).containsKey("T16");
+        assertThat(saved.deck().words()).extracting(Word::uid).containsExactly("T999-0001", "T999-0002");
+        assertThat(saved.lock().items()).containsKey("T999");
         assertThat(saved.changes()).hasSize(2);
     }
 

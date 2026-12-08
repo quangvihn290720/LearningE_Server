@@ -123,7 +123,7 @@ class ContentServiceTest {
 
         var exam = content().getExam(GetExamRequest.newBuilder().setCode("E01").build());
         assertThat(exam.getQuestionsList()).allSatisfy(q -> assertThat(q.getOptionsList()).hasSize(4));
-        assertThat(exam.getQuestions(0).getWordUid()).startsWith("X01-");
+        assertThat(exam.getQuestionsList()).anyMatch(q -> q.getWordUid().matches("[A-Z][0-9]{2,3}-[0-9]{4}"));
         assertThat(exam.getExam().getQuestionCount()).isEqualTo(exam.getQuestionsCount());
     }
 

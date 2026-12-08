@@ -1,0 +1,20 @@
+{
+  "source": "Dữ liệu cố định cho test luật nội dung; không phải nội dung thật",
+  "tests": [
+    {
+      "code": "E01",
+      "version": 2,
+      "exam_tag": "TOEIC",
+      "title": "Đề cố định cho test",
+      "part_label": "Part 5",
+      "duration_sec": 1200,
+      "description": "Ba câu dùng để thử các luật kiểm tra",
+      "sort_order": 1,
+      "questions": [
+        {"number": 1, "question": "The ___ barks at strangers.", "options": ["dog", "cat", "bird", "chicken"], "correct_index": 0, "explanation": "dog = con chó.", "deck_code": "T06", "term": "dog"},
+        {"number": 2, "question": "The ___ sleeps on the sofa.", "options": ["dog", "cat", "bird", "chicken"], "correct_index": 1, "explanation": "cat = con mèo.", "deck_code": "T06", "term": "cat"},
+        {"number": 3, "question": "The ___ sings in the tree.", "options": ["dog", "cat", "bird", "chicken"], "correct_index": 2, "explanation": "bird = con chim.", "deck_code": "T06", "term": "bird"}
+      ]
+    }
+  ]
+}

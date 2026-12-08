@@ -256,8 +256,10 @@ class AdminApiTest {
     @Test
     @SuppressWarnings("unchecked")
     void newDeckCanBeCreated() {
+        // T999: mã admin không bao giờ gợi ý, nên không đụng bộ thật dù nội dung thật thêm bộ mới.
+        assertThat(contentLock.items()).doesNotContainKey("T999");
         Map<String, Object> deck = new LinkedHashMap<>();
-        deck.put("code", "T16");
+        deck.put("code", "T999");
         deck.put("version", 1);
         deck.put("name", "Thời tiết");
         deck.put("name_en", "Weather");
@@ -269,11 +271,11 @@ class AdminApiTest {
         file.put("source", "Tự soạn");
         file.put("words", List.of(Map.of("term", "rain", "meaning", "mưa")));
 
-        Map<String, Object> saved = JSON.readValue(put("T16", sha(), file).expectStatus().isOk()
+        Map<String, Object> saved = JSON.readValue(put("T999", sha(), file).expectStatus().isOk()
                 .expectBody(String.class).returnResult().getResponseBody(), Map.class);
 
-        assertThat((List<String>) saved.get("changes")).containsExactly("+ T16-0001 rain");
-        assertThat(github.filesAt("content/admin")).containsKey("content-data/decks/T16.json");
+        assertThat((List<String>) saved.get("changes")).containsExactly("+ T999-0001 rain");
+        assertThat(github.filesAt("content/admin")).containsKey("content-data/decks/T999.json");
     }
 
     // --- CSV bộ từ ------------------------------------------------------------------------------
@@ -326,7 +328,8 @@ class AdminApiTest {
                 "term,meaning\n" + "x".repeat(51) + ",quá dài\n").expectStatus().isOk());
         assertThat((List<String>) tooLong.get("errors")).anyMatch(e -> e.contains("term dài quá 50"));
 
-        Map<String, Object> fresh = json(postCsv("/api/decks/T16/csv/preview?language=en",
+        assertThat(contentLock.items()).doesNotContainKey("T999");
+        Map<String, Object> fresh = json(postCsv("/api/decks/T999/csv/preview?language=en",
                 "rain,mưa\nsnow,tuyết\n").expectStatus().isOk());
         assertThat(fresh.get("exists")).isEqualTo(false);
         assertThat((List<?>) fresh.get("items")).hasSize(2);
