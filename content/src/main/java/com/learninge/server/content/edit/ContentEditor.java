@@ -3,11 +3,14 @@ package com.learninge.server.content.edit;
 import com.learninge.server.content.domain.ContentBundle;
 import com.learninge.server.content.domain.ContentBundle.Deck;
 import com.learninge.server.content.domain.ContentBundle.DeckFile;
+import com.learninge.server.content.domain.ContentBundle.Exam;
+import com.learninge.server.content.domain.ContentBundle.Question;
 import com.learninge.server.content.domain.ContentBundle.Word;
 import com.learninge.server.content.domain.ContentLock;
 import com.learninge.server.content.domain.ContentValidator;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -24,6 +27,7 @@ import tools.jackson.databind.json.JsonMapper;
  */
 public final class ContentEditor {
     private static final Pattern CODE = Pattern.compile("[A-Z][0-9]{2,3}");
+    private static final Pattern EXAM_CODE = Pattern.compile("E[0-9]{2,3}");
     private static final JsonMapper JSON = JsonMapper.shared();
 
     private ContentEditor() {
@@ -33,9 +37,14 @@ public final class ContentEditor {
      * Một dòng thay đổi: {@code +} thêm, {@code ~} sửa, {@code -} xóa.
      */
     public record Change(char kind, String uid, String term) {
+        /**
+         * Đề chỉ đổi thứ tự câu, không thêm, sửa, xóa câu nào.
+         */
+        public static final Change REORDERED = new Change('#', "", "đổi thứ tự câu");
+
         @Override
         public String toString() {
-            return kind + " " + uid + " " + term;
+            return kind == '#' ? term : kind + " " + uid + " " + term;
         }
     }
 
@@ -47,6 +56,16 @@ public final class ContentEditor {
             return json(deck);
         }
 
+        public String lockText() {
+            return lock.render();
+        }
+    }
+
+    /**
+     * Đề đã sửa, {@code exams.json} mới và {@code content.lock} mới, sẵn sàng ghi. Thay đổi tính theo câu hỏi.
+     */
+    public record SavedExam(Exam exam, String examsJson, ContentLock lock, List<Change> changes,
+                            List<String> warnings) {
         public String lockText() {
             return lock.render();
         }
@@ -105,6 +124,110 @@ public final class ContentEditor {
         }
         return new Saved(changed, update.lock(), changes(old == null ? List.of() : old.words(), words),
                 update.warnings());
+    }
+
+    /**
+     * Thay đề {@code edited.code()} (hoặc thêm nếu chưa có) bằng {@code edited}. Số câu được đánh lại liền từ 1;
+     * {@code version} được bỏ qua và tính lại như với bộ từ. {@code source} là nguồn chung của {@code exams.json}.
+     */
+    public static SavedExam saveExam(ContentBundle bundle, ContentLock lock, String source, Exam edited) {
+        String code = edited.code();
+        Exam old = bundle.exams().stream().filter(e -> e.code().equals(code)).findFirst().orElse(null);
+        if (old == null && (code == null || !EXAM_CODE.matcher(code).matches() || lock.items().containsKey(code))) {
+            throw new Rejected(List.of(code + ": mã đề mới phải dạng E02 và chưa từng dùng"));
+        }
+        List<Question> questions = new ArrayList<>();
+        for (Question q : edited.questions() == null ? List.<Question>of() : edited.questions()) {
+            Question safe = q.options() != null ? q : new Question(q.number(), q.passage(), q.question(), List.of(),
+                    q.correctIndex(), q.explanation(), q.deckCode(), q.term());
+            questions.add(CsvImport.numbered(safe, questions.size() + 1));
+        }
+        int version = old == null ? 1 : old.version();
+        ContentLock.Item locked = lock.items().get(code);
+        if (locked != null && !ContentLock.hash(withVersion(edited, version, questions)).equals(locked.hash())) {
+            version = Math.max(version, locked.version() + 1);
+        }
+        Exam changed = withVersion(edited, version, questions);
+        if (changed.equals(old)) {
+            throw new Rejected(List.of(code + ": không có gì thay đổi"));
+        }
+
+        List<Exam> exams = new ArrayList<>(bundle.exams().stream().map(e -> e == old ? changed : e).toList());
+        if (old == null) {
+            exams.add(changed);
+        }
+        ContentBundle after = new ContentBundle(bundle.languages(), bundle.decks(), exams);
+        List<String> errors = new ArrayList<>(ContentValidator.validate(after));
+        ContentLock.Update update = lock.update(after);
+        errors.addAll(update.errors());
+        if (!errors.isEmpty()) {
+            throw new Rejected(errors);
+        }
+        List<String> warnings = new ArrayList<>(update.warnings());
+        if (old != null) {
+            warnings.addAll(renumbered(code, old.questions(), questions));
+        }
+        return new SavedExam(changed, examsJson(source, exams), update.lock(),
+                questionChanges(old == null ? List.of() : old.questions(), questions), warnings);
+    }
+
+    /**
+     * App giữ câu hỏi theo (đề, số câu) và câu trả lời đã làm theo dòng của câu đó. Câu cũ đổi số (vì xóa hay đổi thứ
+     * tự câu đứng trước) thì câu trả lời cũ nằm cạnh câu hỏi khác; bớt câu thì mất câu trả lời của các câu cuối.
+     */
+    static List<String> renumbered(String code, List<Question> before, List<Question> after) {
+        Map<String, Integer> now = new LinkedHashMap<>();
+        after.forEach(q -> now.putIfAbsent(CsvImport.key(q), q.number()));
+        List<String> moved = new ArrayList<>();
+        for (Question q : before) {
+            Integer number = now.get(CsvImport.key(q));
+            if (number != null && number != q.number()) {
+                moved.add("câu " + q.number() + " → " + number);
+            }
+        }
+        List<String> warnings = new ArrayList<>();
+        String advice = " Nếu đề đã có người làm, nên tạo đề mới rồi ẩn đề này.";
+        if (!moved.isEmpty()) {
+            String list = moved.size() <= 5 ? String.join(", ", moved)
+                    : String.join(", ", moved.subList(0, 5)) + " và " + (moved.size() - 5) + " câu khác";
+            warnings.add(code + ": câu hỏi đổi số thứ tự (" + list + "). Người đã làm đề này sẽ thấy câu trả lời cũ"
+                    + " của mình nằm cạnh câu hỏi khác." + advice);
+        }
+        if (after.size() < before.size()) {
+            warnings.add(code + ": bớt từ " + before.size() + " còn " + after.size()
+                    + " câu; người đã làm đề sẽ mất câu trả lời của các câu cuối." + advice);
+        }
+        return warnings;
+    }
+
+    private static Exam withVersion(Exam e, int version, List<Question> questions) {
+        return new Exam(e.code(), version, e.examTag(), e.title(), e.partLabel(), e.durationSec(), e.description(),
+                e.sortOrder(), questions, e.retired());
+    }
+
+    static List<Change> questionChanges(List<Question> before, List<Question> after) {
+        Map<String, Question> old = new LinkedHashMap<>();
+        before.forEach(q -> old.putIfAbsent(CsvImport.key(q), q));
+        List<Change> changes = new ArrayList<>();
+        for (Question q : after) {
+            Question was = old.remove(CsvImport.key(q));
+            if (was == null) {
+                changes.add(new Change('+', "câu " + q.number(), shortText(q.question())));
+            } else if (!CsvImport.numbered(was, q.number()).equals(q)) {
+                changes.add(new Change('~', "câu " + q.number(), shortText(q.question())));
+            }
+        }
+        old.values().forEach(q -> changes.add(new Change('-', "câu " + q.number(), shortText(q.question()))));
+        if (changes.isEmpty() && !before.stream().map(CsvImport::key).toList()
+                .equals(after.stream().map(CsvImport::key).toList())) {
+            changes.add(Change.REORDERED);
+        }
+        return changes;
+    }
+
+    private static String shortText(String text) {
+        String line = text == null ? "" : text.strip().replaceAll("\\s+", " ");
+        return line.length() <= 60 ? line : line.substring(0, 59) + "…";
     }
 
     /**
@@ -204,6 +327,44 @@ public final class ContentEditor {
         field(fields, "meaning", w.meaning(), true);
         field(fields, "example", w.example(), false);
         field(fields, "example_translation", w.exampleTranslation(), false);
+        return "{" + String.join(", ", fields) + "}";
+    }
+
+    /**
+     * {@code exams.json}: mỗi câu hỏi một dòng như tệp đang có, để diff trong PR đọc được.
+     */
+    public static String examsJson(String source, List<Exam> exams) {
+        return "{\n  \"source\": " + JSON.writeValueAsString(source) + ",\n  \"tests\": [\n    "
+                + exams.stream().map(ContentEditor::json).collect(Collectors.joining(",\n    ")) + "\n  ]\n}\n";
+    }
+
+    private static String json(Exam e) {
+        List<String> fields = new ArrayList<>();
+        field(fields, "code", e.code(), true);
+        field(fields, "version", e.version(), true);
+        field(fields, "exam_tag", e.examTag(), true);
+        field(fields, "title", e.title(), true);
+        field(fields, "part_label", e.partLabel(), true);
+        field(fields, "duration_sec", e.durationSec(), true);
+        field(fields, "description", e.description(), true);
+        field(fields, "sort_order", e.sortOrder(), true);
+        field(fields, "retired", e.retired(), false);
+        return "{\n      " + String.join(",\n      ", fields) + ",\n      \"questions\": [\n        "
+                + e.questions().stream().map(ContentEditor::json).collect(Collectors.joining(",\n        "))
+                + "\n      ]\n    }";
+    }
+
+    private static String json(Question q) {
+        List<String> fields = new ArrayList<>();
+        field(fields, "number", q.number(), true);
+        field(fields, "passage", q.passage(), false);
+        field(fields, "question", q.question(), true);
+        fields.add("\"options\": [" + q.options().stream().map(JSON::writeValueAsString)
+                .collect(Collectors.joining(", ")) + "]");
+        field(fields, "correct_index", q.correctIndex(), true);
+        field(fields, "explanation", q.explanation(), false);
+        field(fields, "deck_code", q.deckCode(), false);
+        field(fields, "term", q.term(), false);
         return "{" + String.join(", ", fields) + "}";
     }
 

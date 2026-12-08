@@ -8,7 +8,6 @@ import com.learninge.server.content.domain.ContentBundle.Question;
 import com.learninge.server.content.domain.ContentBundle.Word;
 
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
@@ -129,6 +128,7 @@ public final class ContentValidator {
         check(exam.version() >= 1, where, "thiếu version");
         required(where, "title", exam.title(), 100);
         check(exam.examTag() != null && EXAM_TAGS.contains(exam.examTag()), where, "exam_tag: " + exam.examTag());
+        optional(where, "part_label", exam.partLabel(), 40);
         optional(where, "description", exam.description(), 300);
         check(exam.durationSec() >= 60, where, "duration_sec phải từ 60");
         int count = exam.questions().size();
@@ -144,9 +144,9 @@ public final class ContentValidator {
     private void question(String where, Question question) {
         required(where, "question", question.question(), 500);
         optional(where, "passage", question.passage(), 2000);
-        optional(where, "lựa chọn", longest(question.options()), 200);
         optional(where, "explanation", question.explanation(), 500);
         List<String> options = question.options() == null ? List.of() : question.options();
+        options.stream().filter(Objects::nonNull).forEach(option -> optional(where, "lựa chọn", option, 200));
         check(
                 options.size() == 4 && options.stream().allMatch(o -> o != null && !o.isBlank()),
                 where,
@@ -155,12 +155,6 @@ public final class ContentValidator {
         check(question.correctIndex() >= 0 && question.correctIndex() <= 3, where, "correct_index sai");
         boolean linked = question.deckCode() != null || question.term() != null;
         check(!linked || wordUid(bundle, question).isPresent(), where, "không tìm thấy từ được gắn");
-    }
-
-    private static String longest(List<String> options) {
-        return options == null
-                ? null
-                : options.stream().filter(Objects::nonNull).max(Comparator.comparingInt(String::length)).orElse(null);
     }
 
     private void required(String where, String field, String value, int max) {

@@ -136,6 +136,14 @@ final class FakeGitHub implements AutoCloseable {
                 String state = query.replaceAll(".*state=([a-z]+).*", "$1");
                 reply(exchange, 200, pulls.stream().filter(p -> head.equals("team:" + p.get("head")))
                         .filter(p -> state.equals(p.get("state"))).map(this::pullJson).toList());
+            } else if (method.equals("GET") && path.matches("/pulls/[0-9]+/commits")) {
+                Map<String, Object> pull = pulls.get(Integer.parseInt(path.split("/")[2]) - 1);
+                List<Map<String, Object>> list = new ArrayList<>();
+                for (String c = branches.get((String) pull.get("head")); c != null && !isAncestor(c,
+                        branches.get("main")); c = commits.get(c).parent()) {
+                    list.addFirst(Map.of("sha", c, "commit", Map.of("message", commits.get(c).message())));
+                }
+                reply(exchange, 200, list);
             } else if (method.equals("GET") && path.matches("/pulls/[0-9]+")) {
                 reply(exchange, 200, pullJson(pulls.get(Integer.parseInt(path.substring(7)) - 1)));
             } else if (method.equals("GET") && path.matches("/commits/[^/]+/check-runs")) {

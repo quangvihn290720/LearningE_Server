@@ -1,6 +1,7 @@
 package com.learninge.server.content.tool;
 
 import com.learninge.server.content.domain.ContentBundle.Word;
+import com.learninge.server.content.edit.CsvText;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -36,7 +37,9 @@ public final class DeckCsv {
             cells.add(w.meaning());
             cells.add(w.example());
             cells.add(w.exampleTranslation());
-            csv.append(String.join(",", cells.stream().map(DeckCsv::quote).toList())).append("\r\n");
+            // Ô trông như công thức có thêm ' để Excel không chạy; đọc lại thì bỏ.
+            List<String> quoted = cells.stream().map(CsvText::escape).map(DeckCsv::quote).toList();
+            csv.append(String.join(",", quoted)).append("\r\n");
         }
         return csv.toString();
     }
@@ -91,7 +94,7 @@ public final class DeckCsv {
 
     private static String cell(List<String> row, Map<String, Integer> columns, String name) {
         int index = columns.get(name);
-        String value = index < row.size() ? row.get(index).strip() : "";
+        String value = index < row.size() ? CsvText.unescape(row.get(index)).strip() : "";
         return value.isEmpty() ? null : value;
     }
 
@@ -118,46 +121,6 @@ public final class DeckCsv {
     }
 
     private static List<List<String>> rows(String text, char delimiter) {
-        List<List<String>> rows = new ArrayList<>();
-        List<String> row = new ArrayList<>();
-        StringBuilder cell = new StringBuilder();
-        boolean quoted = false;
-        for (int i = 0; i < text.length(); i++) {
-            char c = text.charAt(i);
-            if (quoted) {
-                if (c != '"') {
-                    cell.append(c);
-                } else if (i + 1 < text.length() && text.charAt(i + 1) == '"') {
-                    cell.append(c);
-                    i++;
-                } else {
-                    quoted = false;
-                }
-            } else if (c == '"' && cell.isEmpty()) {
-                quoted = true;
-            } else if (c == delimiter) {
-                row.add(take(cell));
-            } else if (c == '\n') {
-                row.add(take(cell));
-                rows.add(row);
-                row = new ArrayList<>();
-            } else if (c != '\r') {
-                cell.append(c);
-            }
-        }
-        if (quoted) {
-            throw new IllegalArgumentException("Thiếu dấu nháy đóng");
-        }
-        if (!cell.isEmpty() || !row.isEmpty()) {
-            row.add(take(cell));
-            rows.add(row);
-        }
-        return rows;
-    }
-
-    private static String take(StringBuilder cell) {
-        String value = cell.toString();
-        cell.setLength(0);
-        return value;
+        return CsvText.split(text, delimiter).stream().map(CsvText.Row::cells).toList();
     }
 }

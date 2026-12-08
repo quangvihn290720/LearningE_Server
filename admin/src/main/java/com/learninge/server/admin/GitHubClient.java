@@ -191,6 +191,22 @@ public class GitHubClient {
         return number.map(n -> read(check(send("GET", "/pulls/" + n, null)), PullDetail.class));
     }
 
+    record PullCommit(String sha, CommitMessage commit) {
+    }
+
+    record CommitMessage(String message) {
+    }
+
+    /**
+     * Dòng đầu lời nhắn của các commit trong PR, cũ trước mới sau (tối đa 100).
+     */
+    public List<String> pullCommits(int number) {
+        PullCommit[] commits = read(check(send("GET", "/pulls/" + number + "/commits?per_page=100", null)),
+                PullCommit[].class);
+        return java.util.Arrays.stream(commits).map(c -> c.commit().message().lines().findFirst().orElse(""))
+                .toList();
+    }
+
     /**
      * PR đã merge gần nhất từ {@code branch}, nếu có.
      */
