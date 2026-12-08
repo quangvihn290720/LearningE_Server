@@ -10,12 +10,18 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * CSV từ vựng cùng mẫu với app: {@code term,reading,meaning,example,example_translation}. Đọc dễ tính như app: có hoặc
- * không có dòng tiêu đề (không có thì 2 cột là từ, nghĩa), tên cột tiếng Anh hoặc tiếng Việt, thêm được cột {@code uid}
- * và {@code pos}. Cột không có trong tệp thì giữ giá trị cũ của từ.
+ * CSV từ vựng cùng mẫu với app: {@code term,reading,meaning,example,example_translation}; khi xuất thêm cột {@code uid}
+ * ở cuối để sửa chữ của từ mà không mất tiến độ. Đọc dễ tính như app: có hoặc không có dòng tiêu đề (không có thì 2 cột
+ * là từ, nghĩa), tên cột tiếng Anh hoặc tiếng Việt, thêm được cột {@code pos}. Cột không có trong tệp thì giữ giá trị
+ * cũ của từ.
  */
 public final class WordCsv {
     public static final List<String> COLUMNS = List.of("term", "reading", "meaning", "example", "example_translation");
+    /**
+     * Cột khi xuất: mẫu của app, thêm uid ở cuối (đọc theo vị trí vẫn lấy đúng 5 cột đầu).
+     */
+    public static final List<String> EXPORT =
+            List.of("term", "reading", "meaning", "example", "example_translation", "uid");
     static final String UID = "uid";
     static final String TERM = "term";
     static final String READING = "reading";
@@ -29,9 +35,10 @@ public final class WordCsv {
     }
 
     /**
-     * Một dòng đọc được; {@code uid} rỗng là chưa biết uid; {@code columns} là các trường dòng này có.
+     * Một dòng đọc được; {@code uid} rỗng là chưa biết uid; {@code columns} là các trường dòng này có;
+     * {@code newError} là lỗi nếu dòng hóa ra là từ mới (tệp thiếu cột cần cho từ mới).
      */
-    record Line(int line, String uid, Word word, Set<String> columns) {
+    record Line(int line, String uid, Word word, Set<String> columns, String newError) {
     }
 
     /**
@@ -44,10 +51,10 @@ public final class WordCsv {
      * Có BOM để Excel nhận ra UTF-8.
      */
     public static String format(List<Word> words) {
-        StringBuilder csv = new StringBuilder(CsvText.BOM).append(CsvText.line(COLUMNS));
+        StringBuilder csv = new StringBuilder(CsvText.BOM).append(CsvText.line(EXPORT));
         for (Word w : words) {
             csv.append(CsvText.line(Arrays.asList(w.term(), w.reading(), w.meaning(), w.example(),
-                    w.exampleTranslation())));
+                    w.exampleTranslation(), w.uid())));
         }
         return csv.toString();
     }
@@ -79,19 +86,26 @@ public final class WordCsv {
             Word word = new Word(null, blankToNull(cells.get(TERM)), blankToNull(cells.get(READING)),
                     blankToNull(cells.get(POS)), blankToNull(cells.get(MEANING)), blankToNull(cells.get(EXAMPLE)),
                     blankToNull(cells.get(TRANSLATION)));
-            if (word.term() == null) {
+            String uid = blankToNull(cells.get(UID));
+            String name = word.term() != null ? "\"" + word.term() + "\"" : uid;
+            if (word.term() == null && (uid == null || cells.containsKey(TERM))) {
                 errors.add(new CsvImport.RowError(row.line(), "thiếu từ (cột term)"));
-            } else if (word.meaning() == null) {
-                errors.add(new CsvImport.RowError(row.line(), "thiếu nghĩa (cột meaning) của \"" + word.term() + "\""));
+            } else if (word.meaning() == null && cells.containsKey(MEANING)) {
+                errors.add(new CsvImport.RowError(row.line(), "thiếu nghĩa (cột meaning) của " + name));
             } else {
-                lines.add(new Line(row.line(), blankToNull(cells.get(UID)), word, Set.copyOf(cells.keySet())));
+                // Tệp thiếu cột từ hoặc nghĩa: chỉ sửa được từ đã có, cột thiếu giữ giá trị cũ.
+                String newError = word.term() == null || word.meaning() == null
+                        ? "tệp không có cột " + (word.term() == null ? "term (từ)" : "meaning (nghĩa)")
+                        + " nên không thêm được từ mới " + name + "; chỉ sửa được từ đã có trong bộ"
+                        : null;
+                lines.add(new Line(row.line(), uid, word, Set.copyOf(cells.keySet()), newError));
             }
         }
         return new Parsed(lines, errors, notes);
     }
 
     /**
-     * Tên trường của từng cột nếu dòng đầu là tiêu đề (có cả cột từ và cột nghĩa); {@code null} nếu là dữ liệu.
+     * Tên trường của từng cột nếu dòng đầu là tiêu đề; {@code null} nếu là dữ liệu. Xem {@link #looksLikeHeader}.
      */
     private static List<String> header(CsvText.Row first, List<String> notes) {
         List<String> names = new ArrayList<>();
@@ -104,7 +118,7 @@ public final class WordCsv {
                 unknown.add(cell.strip());
             }
         }
-        if (!names.contains(TERM) || !names.contains(MEANING)) {
+        if (!looksLikeHeader(first, NAMES, 2)) {
             return null;
         }
         if (!unknown.isEmpty()) {
@@ -119,6 +133,26 @@ public final class WordCsv {
     private static List<String> positional(int size) {
         return size >= COLUMNS.size() ? COLUMNS : List.of(TERM, MEANING, EXAMPLE, TRANSLATION).subList(0,
                 Math.min(Math.max(size, 2), 4));
+    }
+
+    /**
+     * Dòng đầu là tiêu đề khi có một tên cột chính (đúng tên trường như {@code term}, {@code meaning}, hoặc tên tiếng
+     * Việt có dấu), hoặc có từ {@code enoughKnown} tên cột phụ trở lên. Một từ tiếng Anh thường như "word" đứng một
+     * mình vẫn là dữ liệu.
+     */
+    static boolean looksLikeHeader(CsvText.Row first, Map<String, String> names, long enoughKnown) {
+        long known = 0;
+        for (String cell : first.cells()) {
+            String name = CsvText.columnName(cell);
+            String field = names.get(name);
+            if (field != null && (field.equals(name) || name.chars().anyMatch(c -> c > 127))) {
+                return true;
+            }
+            if (field != null) {
+                known++;
+            }
+        }
+        return known >= enoughKnown;
     }
 
     private static boolean extra(CsvText.Row row, int size) {

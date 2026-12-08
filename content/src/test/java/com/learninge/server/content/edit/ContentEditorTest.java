@@ -190,18 +190,57 @@ class ContentEditorTest {
                 "~ câu 1 " + first.question(),
                 "+ câu 6 Which one is a number?",
                 "- câu 1 " + removed.question());
-        assertThat(saved.warnings()).noneMatch(w -> w.contains("bớt"));
+        // Xóa câu 1 làm mọi câu sau lùi một số: câu trả lời cũ sẽ nằm cạnh câu hỏi khác.
+        assertThat(saved.warnings()).noneMatch(w -> w.contains("bớt"))
+                .anyMatch(w -> w.contains("câu 2 → 1") && w.contains("câu 6 → 5")
+                        && w.contains("nằm cạnh câu hỏi khác") && w.contains("tạo đề mới rồi ẩn đề này"));
         assertThat(saved.lock().items().get("E01").version()).isEqualTo(saved.exam().version());
         assertThat(ContentReader.exams(saved.examsJson()).tests()).containsExactly(saved.exam());
     }
 
     @Test
-    void removingQuestionsWarnsAboutOldAnswers() throws IOException {
+    void removingTheLastQuestionsOnlyWarnsAboutLostAnswers() throws IOException {
         Exam e01 = bundle.exams().getFirst();
         ContentEditor.SavedExam saved = ContentEditor.saveExam(bundle, lock, examsSource(),
                 withQuestions(e01, e01.questions().subList(0, 2)));
-        assertThat(saved.warnings()).anyMatch(w -> w.contains("bớt từ 6 còn 2 câu"));
+        assertThat(saved.warnings()).singleElement().asString().contains("bớt từ 6 còn 2 câu");
         assertThat(saved.changes()).hasSize(4).allMatch(c -> c.kind() == '-');
+    }
+
+    @Test
+    void deletingAMiddleQuestionWarnsAboutTheQuestionsAfterIt() throws IOException {
+        Exam e01 = bundle.exams().getFirst();
+        List<Question> questions = new ArrayList<>(e01.questions());
+        questions.remove(2);
+        ContentEditor.SavedExam saved = ContentEditor.saveExam(bundle, lock, examsSource(),
+                withQuestions(e01, questions));
+        assertThat(saved.warnings()).hasSize(2)
+                .anyMatch(w -> w.contains("câu 4 → 3, câu 5 → 4, câu 6 → 5") && !w.contains("câu 2 →"))
+                .anyMatch(w -> w.contains("bớt từ 6 còn 5"));
+    }
+
+    @Test
+    void reorderingQuestionsWarnsEvenWithoutContentChanges() throws IOException {
+        Exam e01 = bundle.exams().getFirst();
+        List<Question> questions = new ArrayList<>(e01.questions());
+        questions.add(questions.removeFirst());
+        ContentEditor.SavedExam saved = ContentEditor.saveExam(bundle, lock, examsSource(),
+                withQuestions(e01, questions));
+        assertThat(saved.changes()).isEmpty();
+        assertThat(saved.exam().version()).isEqualTo(2);
+        assertThat(saved.warnings()).singleElement().asString().contains("câu 1 → 6");
+    }
+
+    @Test
+    void editingAQuestionInPlaceDoesNotWarn() throws IOException {
+        Exam e01 = bundle.exams().getFirst();
+        List<Question> questions = new ArrayList<>(e01.questions());
+        Question third = questions.get(2);
+        questions.set(2, new Question(3, null, third.question(), third.options(), 0, "Sửa giải thích.",
+                third.deckCode(), third.term()));
+        ContentEditor.SavedExam saved = ContentEditor.saveExam(bundle, lock, examsSource(),
+                withQuestions(e01, questions));
+        assertThat(saved.warnings()).isEmpty();
     }
 
     @Test

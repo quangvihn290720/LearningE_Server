@@ -137,13 +137,98 @@ class CsvImportTest {
     }
 
     @Test
-    void exportUsesTheAppColumnsAndReadsBack() {
+    void exportUsesTheAppColumnsPlusUidAndReadsBack() {
         String csv = WordCsv.format(DECK);
-        assertThat(csv).startsWith("﻿term,reading,meaning,example,example_translation\r\n");
+        assertThat(csv).startsWith("﻿term,reading,meaning,example,example_translation,uid\r\n")
+                .contains(",T05-0001\r\n");
         Result<Word> result = words(csv, Mode.REPLACE);
         assertThat(result.errors()).isEmpty();
         assertThat(result.items()).isEqualTo(DECK);
         assertThat(result.rows()).isEmpty();
+    }
+
+    @Test
+    void fixingTheSpellingOfATermInTheExportKeepsItsUid() {
+        String csv = WordCsv.format(DECK).replace("\r\napple,", "\r\napples,");
+        Result<Word> result = words(csv, Mode.REPLACE);
+        assertThat(result.errors()).isEmpty();
+        assertThat(result.rows()).singleElement().satisfies(r -> {
+            assertThat(r.kind()).isEqualTo('~');
+            assertThat(r.item().uid()).isEqualTo("T05-0001");
+            assertThat(r.item().term()).isEqualTo("apples");
+        });
+        assertThat(result.notes()).isEmpty();
+    }
+
+    @Test
+    void aRemovedAndAnAddedWordThatLookAlikeAreFlagged() {
+        Result<Word> result = words("term,meaning\napples,quả táo\nbread,bánh mì\nmilk,sữa\n", Mode.REPLACE);
+        assertThat(result.count('-')).isEqualTo(1);
+        assertThat(result.count('+')).isEqualTo(1);
+        assertThat(result.notes()).singleElement().asString()
+                .contains("\"apple\" (bị xóa)", "\"apples\" (thêm mới, dòng 2)", "giữ cột uid");
+        // Cùng nghĩa cũng tính là giống.
+        assertThat(words("term,meaning\npomme,quả táo\nbread,bánh mì\nmilk,sữa\n", Mode.REPLACE).notes())
+                .hasSize(1);
+        assertThat(words("term,meaning\nkite,cái diều\nbread,bánh mì\nmilk,sữa\n", Mode.REPLACE).notes())
+                .isEmpty();
+    }
+
+    @Test
+    void formulaLikeCellsAreEscapedOnExportAndRestoredOnImport() {
+        List<Word> risky = List.of(
+                new Word("T05-0001", "=SUM(A1:A2)", "@ipa", "danh từ", "+84 là mã Việt Nam", "-ed ending", "'quoted'"),
+                new Word("T05-0002", "bread", null, null, "bánh mì", null, null));
+        String csv = WordCsv.format(risky);
+        assertThat(csv).contains("'=SUM(A1:A2)", "'@ipa", "'+84", "'-ed").doesNotContain(",=SUM");
+        Result<Word> back = CsvImport.words(csv, risky, "en", Mode.REPLACE);
+        assertThat(back.errors()).isEmpty();
+        assertThat(back.items()).isEqualTo(risky);
+        assertThat(back.rows()).isEmpty();
+    }
+
+    @Test
+    void delimiterIsCountedOutsideQuotesAndTiesPreferEvenRowsThenSemicolon() {
+        assertThat(CsvText.delimiter("\"a;b;c\",nghĩa\nx,y\n")).isEqualTo(',');
+        assertThat(CsvText.delimiter("term;meaning,x\nzeppelin,khí cầu\n")).isEqualTo(',');
+        assertThat(CsvText.delimiter("term,meaning;x\nzeppelin;khí cầu\n")).isEqualTo(';');
+        assertThat(CsvText.delimiter("a;b,c\nd;e,f\n")).isEqualTo(';');
+        assertThat(CsvText.delimiter("only\n")).isEqualTo(',');
+    }
+
+    @Test
+    void excelSepLineAndCarriageReturnOnlyFilesAreRead() {
+        Result<Word> sep = words("sep=;\nterm;meaning\nzeppelin;khí cầu, to\n;thiếu từ\n", Mode.ADD);
+        assertThat(sep.items().getLast().meaning()).isEqualTo("khí cầu, to");
+        assertThat(sep.errors()).singleElement().asString().startsWith("Dòng 4:");
+
+        Result<Word> mac = words("term,meaning\rkite,cái diều\rzeppelin,khí cầu\r", Mode.ADD);
+        assertThat(mac.errors()).isEmpty();
+        assertThat(mac.count('+')).isEqualTo(2);
+    }
+
+    @Test
+    void aHeaderWithoutMeaningOnlyEditsExistingWords() {
+        Result<Word> result = words("term,reading\napple,/ˈapl/\nkite,/kaɪt/\n", Mode.ADD);
+        assertThat(result.items().getFirst().reading()).isEqualTo("/ˈapl/");
+        assertThat(result.items().getFirst().meaning()).isEqualTo("quả táo");
+        assertThat(result.errors()).singleElement().asString()
+                .startsWith("Dòng 3: tệp không có cột meaning (nghĩa) nên không thêm được từ mới \"kite\"");
+
+        // Chỉ có uid và nghĩa: sửa nghĩa theo uid, giữ nguyên từ.
+        Result<Word> byUid = words("uid,nghĩa\nT05-0002,bánh mì gối\n", Mode.ADD);
+        assertThat(byUid.errors()).isEmpty();
+        assertThat(byUid.items().get(1)).extracting(Word::term, Word::meaning)
+                .containsExactly("bread", "bánh mì gối");
+    }
+
+    @Test
+    void aFirstRowOfOrdinaryWordsIsDataNotAHeader() {
+        Result<Word> result = words("back,quay lại\nword,từ ngữ\n", Mode.ADD);
+        assertThat(result.errors()).isEmpty();
+        assertThat(result.count('+')).isEqualTo(2);
+        // Tên tiếng Việt có dấu là tiêu đề.
+        assertThat(words("Từ;Nghĩa\nkite;cái diều\n", Mode.ADD).count('+')).isEqualTo(1);
     }
 
     // --- Đề thi ----------------------------------------------------------------------------------
@@ -208,6 +293,22 @@ class CsvImportTest {
         assertThat(result.errors()).isEmpty();
         assertThat(result.items()).isEqualTo(EXAM);
         assertThat(result.rows()).isEmpty();
+    }
+
+    @Test
+    void withoutAPassageColumnQuestionsMatchOnTheirTextAndKeepTheirPassage() {
+        List<Question> withPassage = List.of(new Question(1, "Dear team, the meeting moved to Friday.",
+                "When is the meeting?", List.of("Monday", "Tuesday", "Thursday", "Friday"), 3, null, null, null));
+        Result<Question> result = CsvImport.questions(
+                "question,option_a,option_b,option_c,option_d,correct,explanation\n"
+                        + "When is the meeting?,Monday,Tuesday,Thursday,Friday,D,Đoạn văn nói thứ Sáu.\n",
+                withPassage, Mode.REPLACE);
+        assertThat(result.errors()).isEmpty();
+        assertThat(result.count('-')).isZero();
+        assertThat(result.items()).singleElement().satisfies(q -> {
+            assertThat(q.passage()).isEqualTo("Dear team, the meeting moved to Friday.");
+            assertThat(q.explanation()).isEqualTo("Đoạn văn nói thứ Sáu.");
+        });
     }
 
     @Test

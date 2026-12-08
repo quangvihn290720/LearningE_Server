@@ -139,7 +139,9 @@ public final class QuestionCsv {
     }
 
     /**
-     * Tên trường của từng cột nếu dòng đầu là tiêu đề (có cột câu hỏi và cột đáp án); {@code null} nếu là dữ liệu.
+     * Tên trường của từng cột nếu dòng đầu là tiêu đề (có một tên cột chính như {@code question}, {@code correct}
+     * hoặc tên tiếng Việt có dấu); {@code null} nếu là dữ liệu. Tên một chữ như "a", "b" có thể là lựa chọn nên
+     * không tính.
      */
     private static List<String> header(CsvText.Row first, List<String> notes) {
         List<String> names = new ArrayList<>();
@@ -152,7 +154,7 @@ public final class QuestionCsv {
                 unknown.add(cell.strip());
             }
         }
-        if (!names.contains(QUESTION) || !names.contains(CORRECT)) {
+        if (!WordCsv.looksLikeHeader(first, NAMES, Integer.MAX_VALUE)) {
             return null;
         }
         if (!unknown.isEmpty()) {

@@ -37,7 +37,9 @@ public final class DeckCsv {
             cells.add(w.meaning());
             cells.add(w.example());
             cells.add(w.exampleTranslation());
-            csv.append(String.join(",", cells.stream().map(DeckCsv::quote).toList())).append("\r\n");
+            // Ô trông như công thức có thêm ' để Excel không chạy; đọc lại thì bỏ.
+            List<String> quoted = cells.stream().map(CsvText::escape).map(DeckCsv::quote).toList();
+            csv.append(String.join(",", quoted)).append("\r\n");
         }
         return csv.toString();
     }
@@ -92,7 +94,7 @@ public final class DeckCsv {
 
     private static String cell(List<String> row, Map<String, Integer> columns, String name) {
         int index = columns.get(name);
-        String value = index < row.size() ? row.get(index).strip() : "";
+        String value = index < row.size() ? CsvText.unescape(row.get(index)).strip() : "";
         return value.isEmpty() ? null : value;
     }
 

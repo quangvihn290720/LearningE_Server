@@ -159,12 +159,40 @@ public final class ContentEditor {
             throw new Rejected(errors);
         }
         List<String> warnings = new ArrayList<>(update.warnings());
-        if (old != null && questions.size() < old.questions().size()) {
-            warnings.add(code + ": bớt từ " + old.questions().size() + " còn " + questions.size()
-                    + " câu; người đã thi sẽ mất câu trả lời của các câu cuối");
+        if (old != null) {
+            warnings.addAll(renumbered(code, old.questions(), questions));
         }
         return new SavedExam(changed, examsJson(source, exams), update.lock(),
                 questionChanges(old == null ? List.of() : old.questions(), questions), warnings);
+    }
+
+    /**
+     * App giữ câu hỏi theo (đề, số câu) và câu trả lời đã làm theo dòng của câu đó. Câu cũ đổi số (vì xóa hay đổi thứ
+     * tự câu đứng trước) thì câu trả lời cũ nằm cạnh câu hỏi khác; bớt câu thì mất câu trả lời của các câu cuối.
+     */
+    static List<String> renumbered(String code, List<Question> before, List<Question> after) {
+        Map<String, Integer> now = new LinkedHashMap<>();
+        after.forEach(q -> now.putIfAbsent(CsvImport.key(q), q.number()));
+        List<String> moved = new ArrayList<>();
+        for (Question q : before) {
+            Integer number = now.get(CsvImport.key(q));
+            if (number != null && number != q.number()) {
+                moved.add("câu " + q.number() + " → " + number);
+            }
+        }
+        List<String> warnings = new ArrayList<>();
+        String advice = " Nếu đề đã có người làm, nên tạo đề mới rồi ẩn đề này.";
+        if (!moved.isEmpty()) {
+            String list = moved.size() <= 5 ? String.join(", ", moved)
+                    : String.join(", ", moved.subList(0, 5)) + " và " + (moved.size() - 5) + " câu khác";
+            warnings.add(code + ": câu hỏi đổi số thứ tự (" + list + "). Người đã làm đề này sẽ thấy câu trả lời cũ"
+                    + " của mình nằm cạnh câu hỏi khác." + advice);
+        }
+        if (after.size() < before.size()) {
+            warnings.add(code + ": bớt từ " + before.size() + " còn " + after.size()
+                    + " câu; người đã làm đề sẽ mất câu trả lời của các câu cuối." + advice);
+        }
+        return warnings;
     }
 
     private static Exam withVersion(Exam e, int version, List<Question> questions) {
