@@ -275,7 +275,7 @@ class AdminApiTest {
         String csv = client.get().uri("/api/decks/T05/csv").exchange().expectStatus().isOk()
                 .expectHeader().valueMatches("Content-Disposition", ".*T05.csv.*")
                 .expectBody(String.class).returnResult().getResponseBody();
-        assertThat(csv).startsWith("﻿term,reading,meaning,example,example_translation\r\n");
+        assertThat(csv).startsWith("﻿term,reading,meaning,example,example_translation,uid\r\n");
 
         Map<String, Object> preview = json(postCsv("/api/decks/T05/csv/preview?mode=replace", csv)
                 .expectStatus().isOk());
@@ -492,6 +492,53 @@ class AdminApiTest {
                 .contentType(MediaType.APPLICATION_JSON).bodyValue("{\"sha\": \"x\", \"lạ\": true}")
                 .exchange().expectStatus().isBadRequest().expectBody(String.class).returnResult().getResponseBody();
         assertThat(body).contains("Dữ liệu gửi lên không đúng dạng");
+    }
+
+    @Test
+    void newWriteEndpointsNeedLoginAndTheHeader() {
+        String sha = sha();
+        String exam = JSON.writeValueAsString(Map.of("sha", sha, "exam", exam("E01")));
+        String csv = "term,meaning\nzeppelin,khí cầu\n";
+        WebTestClient noHeader = client.mutate().defaultHeaders(h -> h.remove(AdminGuard.REQUESTED_WITH)).build();
+        WebTestClient stranger = anonymous;
+        for (WebTestClient web : List.of(noHeader, stranger)) {
+            int expected = web == noHeader ? 403 : 401;
+            web.put().uri("/api/exams/E01").contentType(MediaType.APPLICATION_JSON).bodyValue(exam)
+                    .exchange().expectStatus().isEqualTo(expected);
+            web.post().uri("/api/decks/T05/csv/import?sha=" + sha).contentType(MediaType.TEXT_PLAIN).bodyValue(csv)
+                    .exchange().expectStatus().isEqualTo(expected);
+            web.post().uri("/api/exams/E01/csv/import?sha=" + sha).contentType(MediaType.TEXT_PLAIN).bodyValue(csv)
+                    .exchange().expectStatus().isEqualTo(expected);
+            web.post().uri("/api/exams/E01/csv/preview").contentType(MediaType.TEXT_PLAIN).bodyValue(csv)
+                    .exchange().expectStatus().isEqualTo(expected);
+        }
+        anonymous.get().uri("/api/exams").exchange().expectStatus().isUnauthorized();
+        anonymous.get().uri("/api/exams/E01/csv").exchange().expectStatus().isUnauthorized();
+        assertThat(github.branches).doesNotContainKey("content/admin");
+        assertThat(github.pulls).isEmpty();
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void reorderingQuestionsByCsvIsPreviewedWithAWarningAndCanBeSaved() {
+        String csv = client.get().uri("/api/exams/E01/csv").exchange().expectStatus().isOk()
+                .expectBody(String.class).returnResult().getResponseBody();
+        List<String> lines = new ArrayList<>(csv.lines().toList());
+        lines.add(lines.remove(1));
+        String reordered = String.join("\r\n", lines) + "\r\n";
+
+        Map<String, Object> preview = json(postCsv("/api/exams/E01/csv/preview?mode=replace", reordered)
+                .expectStatus().isOk());
+        assertThat(preview.get("changed")).isEqualTo(true);
+        assertThat((List<?>) preview.get("rows")).isEmpty();
+        assertThat((List<String>) preview.get("warnings"))
+                .anyMatch(w -> w.contains("câu 1 → 6") && w.contains("tạo đề mới rồi ẩn đề này"));
+
+        Map<String, Object> saved = json(postCsv("/api/exams/E01/csv/import?mode=replace&sha=" + sha(), reordered)
+                .expectStatus().isOk());
+        assertThat((List<String>) saved.get("warnings")).anyMatch(w -> w.contains("đổi số thứ tự"));
+        assertThat(((List<Map<String, Object>>) exam("E01").get("questions")).getLast().get("question"))
+                .isEqualTo("Please submit the report before the ___.");
     }
 
     @Test

@@ -305,11 +305,12 @@ public class AdminController {
                     CsvImport.Mode.of(mode));
             List<String> errors = new ArrayList<>();
             List<String> warnings = new ArrayList<>();
-            if (file != null && result.errors().isEmpty() && !result.rows().isEmpty()) {
+            if (file != null && result.errors().isEmpty() && !result.items().equals(file.words())) {
                 dryRun(errors, warnings, () -> ContentEditor.save(view.bundle(), view.lock(),
                         new DeckFile(file.deck(), file.source(), result.items())).warnings());
             }
-            return ok(preview(view.sha(), file != null, result, errors, warnings));
+            return ok(preview(view.sha(), file != null, result, file == null ? List.of() : file.words(), errors,
+                    warnings));
         });
     }
 
@@ -322,19 +323,16 @@ public class AdminController {
                                                ServerWebExchange exchange) {
         String user = exchange.getAttribute(AdminGuard.USER_ATTRIBUTE);
         return call(() -> {
-            ContentWorkspace.View view = workspace.fresh(sha);
-            DeckFile file = find(view.bundle(), code);
-            if (file == null) {
-                return error(HttpStatus.NOT_FOUND, List.of("Chưa có bộ " + code + "; tạo và lưu bộ trước"));
-            }
-            CsvImport.Result<Word> result = CsvImport.words(csv, file.words(), file.deck().language(),
-                    CsvImport.Mode.of(mode));
-            ResponseEntity<String> refused = refuse(result);
-            if (refused != null) {
-                return refused;
-            }
-            ContentWorkspace.Result saved = workspace.save(sha, new DeckFile(file.deck(), file.source(),
-                    result.items()), user);
+            CsvImport.Mode how = CsvImport.Mode.of(mode);
+            ContentWorkspace.Result saved = workspace.save(sha, view -> {
+                DeckFile file = find(view.bundle(), code);
+                if (file == null) {
+                    throw new Missing("Chưa có bộ " + code + "; tạo và lưu bộ trước");
+                }
+                CsvImport.Result<Word> result = CsvImport.words(csv, file.words(), file.deck().language(), how);
+                refuse(result, file.words());
+                return new DeckFile(file.deck(), file.source(), result.items());
+            }, user);
             log.info("admin_import user={} deck={} changes={} sha={}", user, code, saved.changes().size(),
                     saved.sha());
             return ok(saved(saved));
@@ -424,11 +422,13 @@ public class AdminController {
                     CsvImport.Mode.of(mode));
             List<String> errors = new ArrayList<>();
             List<String> warnings = new ArrayList<>();
-            if (exam != null && result.errors().isEmpty() && !result.rows().isEmpty()) {
+            if (exam != null && result.errors().isEmpty() && !result.items().equals(exam.questions())) {
+                // Có thể chỉ đổi thứ tự: vẫn thử lưu để thấy cảnh báo đổi số câu.
                 dryRun(errors, warnings, () -> ContentEditor.saveExam(view.bundle(), view.lock(), view.examsSource(),
                         withQuestions(exam, result.items())).warnings());
             }
-            return ok(preview(view.sha(), exam != null, result, errors, warnings));
+            return ok(preview(view.sha(), exam != null, result, exam == null ? List.of() : exam.questions(), errors,
+                    warnings));
         });
     }
 
@@ -438,17 +438,16 @@ public class AdminController {
                                                ServerWebExchange exchange) {
         String user = exchange.getAttribute(AdminGuard.USER_ATTRIBUTE);
         return call(() -> {
-            ContentWorkspace.View view = workspace.fresh(sha);
-            Exam exam = findExam(view.bundle(), code);
-            if (exam == null) {
-                return error(HttpStatus.NOT_FOUND, List.of("Chưa có đề " + code + "; tạo và lưu đề trước"));
-            }
-            CsvImport.Result<Question> result = CsvImport.questions(csv, exam.questions(), CsvImport.Mode.of(mode));
-            ResponseEntity<String> refused = refuse(result);
-            if (refused != null) {
-                return refused;
-            }
-            ContentWorkspace.Result saved = workspace.saveExam(sha, withQuestions(exam, result.items()), user);
+            CsvImport.Mode how = CsvImport.Mode.of(mode);
+            ContentWorkspace.Result saved = workspace.saveExam(sha, view -> {
+                Exam exam = findExam(view.bundle(), code);
+                if (exam == null) {
+                    throw new Missing("Chưa có đề " + code + "; tạo và lưu đề trước");
+                }
+                CsvImport.Result<Question> result = CsvImport.questions(csv, exam.questions(), how);
+                refuse(result, exam.questions());
+                return withQuestions(exam, result.items());
+            }, user);
             log.info("admin_import user={} exam={} changes={} sha={}", user, code, saved.changes().size(),
                     saved.sha());
             return ok(saved(saved));
@@ -515,7 +514,7 @@ public class AdminController {
     }
 
     private static <T> Map<String, Object> preview(String sha, boolean exists, CsvImport.Result<T> result,
-                                                   List<String> errors, List<String> warnings) {
+                                                   List<T> current, List<String> errors, List<String> warnings) {
         Map<String, Object> counts = new LinkedHashMap<>();
         counts.put("added", result.count('+'));
         counts.put("changed", result.count('~'));
@@ -525,6 +524,8 @@ public class AdminController {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("sha", sha);
         body.put("exists", exists);
+        // Đổi thứ tự câu mà không sửa câu nào vẫn là một thay đổi.
+        body.put("changed", !result.items().equals(current));
         body.put("counts", counts);
         body.put("rows", result.rows().stream().map(r -> {
             Map<String, Object> row = new LinkedHashMap<>();
@@ -543,18 +544,26 @@ public class AdminController {
     }
 
     /**
-     * Không lưu khi tệp có dòng lỗi hoặc không đổi gì.
+     * Không lưu khi tệp có dòng lỗi hoặc không đổi gì (đổi thứ tự vẫn là đổi).
      */
-    private static ResponseEntity<String> refuse(CsvImport.Result<?> result) {
+    private static <T> void refuse(CsvImport.Result<T> result, List<T> current) {
         if (!result.errors().isEmpty()) {
             List<String> errors = new ArrayList<>(List.of("Tệp có dòng lỗi, chưa lưu gì. Sửa tệp rồi chọn lại."));
             result.errors().stream().map(CsvImport.RowError::toString).forEach(errors::add);
-            return error(HttpStatus.BAD_REQUEST, errors);
+            throw new ContentEditor.Rejected(errors);
         }
-        if (result.rows().isEmpty()) {
-            return error(HttpStatus.BAD_REQUEST, List.of("Tệp giống hệt nội dung hiện tại, không có gì để lưu"));
+        if (result.items().equals(current)) {
+            throw new ContentEditor.Rejected(List.of("Tệp giống hệt nội dung hiện tại, không có gì để lưu"));
         }
-        return null;
+    }
+
+    /**
+     * Không có bộ hoặc đề được hỏi tới: trả 404.
+     */
+    static final class Missing extends RuntimeException {
+        Missing(String message) {
+            super(message);
+        }
     }
 
     private static Map<String, Object> saved(ContentWorkspace.Result result) {
@@ -579,6 +588,8 @@ public class AdminController {
                                 return work.call();
                             } catch (ContentEditor.Rejected rejected) {
                                 return error(HttpStatus.BAD_REQUEST, rejected.errors());
+                            } catch (Missing missing) {
+                                return error(HttpStatus.NOT_FOUND, List.of(missing.getMessage()));
                             } catch (ContentWorkspace.Stale stale) {
                                 return error(HttpStatus.CONFLICT, List.of(stale.getMessage()));
                             } catch (GitHubClient.GitHubException github) {

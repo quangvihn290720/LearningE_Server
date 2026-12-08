@@ -16,6 +16,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -93,7 +94,16 @@ public class ContentWorkspace {
      * Ghi bộ đã sửa thành một commit trên nhánh admin và mở PR nếu chưa có.
      */
     public synchronized Result save(String expectedSha, DeckFile edited, String user) {
+        return save(expectedSha, view -> edited, user);
+    }
+
+    /**
+     * Như {@link #save(String, DeckFile, String)}, nhưng bộ đã sửa tính từ chính nội dung vừa đọc (nhập CSV), nên
+     * chỉ đọc GitHub một lần.
+     */
+    public synchronized Result save(String expectedSha, Function<View, DeckFile> edit, String user) {
         View view = fresh(expectedSha);
+        DeckFile edited = edit.apply(view);
         ContentEditor.Saved saved = ContentEditor.save(view.bundle(), view.lock(), edited);
         String code = saved.deck().deck().code();
         Map<String, String> files = new LinkedHashMap<>();
@@ -108,10 +118,18 @@ public class ContentWorkspace {
      * Ghi đề đã sửa (cả {@code exams.json}) thành một commit trên nhánh admin và mở PR nếu chưa có.
      */
     public synchronized Result saveExam(String expectedSha, Exam edited, String user) {
+        return saveExam(expectedSha, view -> edited, user);
+    }
+
+    /**
+     * Như {@link #saveExam(String, Exam, String)}, với đề tính từ nội dung vừa đọc.
+     */
+    public synchronized Result saveExam(String expectedSha, Function<View, Exam> edit, String user) {
         View view = fresh(expectedSha);
         if (view.examsSource() == null) {
             throw new IllegalArgumentException("Repo chưa có content-data/exams.json");
         }
+        Exam edited = edit.apply(view);
         ContentEditor.SavedExam saved = ContentEditor.saveExam(view.bundle(), view.lock(), view.examsSource(),
                 edited);
         Map<String, String> files = new LinkedHashMap<>();
