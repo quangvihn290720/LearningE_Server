@@ -84,7 +84,7 @@ main() {
   if ! docker compose up -d --no-build --remove-orphans || ! healthy edge 300; then
     docker compose ps -a
     docker compose logs --tail 60 edge
-    fail "bản mới không lên. Quay lại: deploy/deploy.sh $previous. Nếu bản mới đã đổi lược đồ SQLite: docs/VAN-HANH.md mục 2"
+    fail "bản mới không lên. Quay lại: deploy/deploy.sh $previous. Nếu bản mới đã đổi lược đồ SQLite: docs/DEPLOYMENT.md mục 2"
   fi
   # Bản cũ của admin-user.sh tạo tệp này với quyền 600, Caddy không đọc được.
   [ ! -f admin-users ] || chmod 644 admin-users

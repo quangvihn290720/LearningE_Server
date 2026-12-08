@@ -72,7 +72,7 @@ run() {
   # Chưa đổi bản thì bản cũ vẫn chạy. Đã đổi mà hỏng thì quay lại một lần, rồi chờ commit mới trên main.
   if [ "$(env_value LEARNINGE_TAG)" = "$target" ] && git cat-file -e "$current^{commit}" 2>/dev/null; then
     if ./deploy.sh "$current"; then
-      notify alert "deploy ${target:0:7} LỖI, đã quay lại ${current:0:7}. Nếu bản lỗi đã đổi lược đồ SQLite thì xem docs/VAN-HANH.md mục 2"
+      notify alert "deploy ${target:0:7} LỖI, đã quay lại ${current:0:7}. Nếu bản lỗi đã đổi lược đồ SQLite thì xem docs/DEPLOYMENT.md mục 2"
     else
       notify alert "deploy ${target:0:7} LỖI và quay lại ${current:0:7} cũng LỖI: server có thể đang ngừng, cần vào máy xem"
     fi
