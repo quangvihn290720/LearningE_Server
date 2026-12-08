@@ -7,16 +7,16 @@ offline-first, nội dung học, XP và bảng xếp hạng tuần. Viết bằn
 
 | Module | Việc | Lưu ở |
 |---|---|---|
-| `proto` | Hợp đồng gRPC (app và nội bộ) | |
-| `common` | Hạ tầng chung: interceptor, SQLite, outbox, Mongo, tin cho nhóm dev | |
-| `edge` | Cổng duy nhất mở ra ngoài (`:50051`): xác thực token, giới hạn tần suất, chuyển tiếp | |
+| `proto` | Hợp đồng gRPC (app và nội bộ) | không lưu gì |
+| `common` | Hạ tầng chung: interceptor, SQLite, outbox, Mongo, tin cho nhóm dev | không lưu gì |
+| `edge` | Cổng duy nhất mở ra ngoài (`:50051`): xác thực token, giới hạn tần suất, chuyển tiếp | bộ nhớ (cache token, bộ đếm) |
 | `auth` | Tài khoản, đăng nhập, phiên | SQLite `auth.db` |
 | `sync` | Đồng bộ dữ liệu học, XP, chuỗi ngày | SQLite `sync.db` |
 | `content` | Nạp và phát nội dung học từ `content-data/` | MongoDB |
 | `gamification` | XP tuần, bảng xếp hạng | MongoDB |
 | `insight` | Số liệu, báo cáo, bản tin cho nhóm dev | MongoDB |
-| `admin` | Trang web sửa nội dung học, lưu bằng PR | Git |
-| `all-in-one` | Chạy cả 6 dịch vụ trong một JVM (thêm admin khi có token GitHub) | |
+| `admin` | Trang web sửa nội dung học, lưu bằng PR | Git (`content-data/` qua GitHub) |
+| `all-in-one` | Chạy cả 6 dịch vụ trong một JVM (thêm admin khi có token GitHub) | như từng dịch vụ |
 
 SQLite là nguồn sự thật. MongoDB là kho phụ, dựng lại được. Chi tiết: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
@@ -42,12 +42,9 @@ docker run -d --name learninge-mongo -p 127.0.0.1:27017:27017 mongo:8.0.38
 
 Không có Mongo thì đăng ký, đăng nhập, đồng bộ vẫn chạy; bảng xếp hạng và nội dung trả `UNAVAILABLE`.
 
-**Gọi thử.** Bruno ≥ 4.3: Open Collection → thư mục [bruno/](bruno), môi trường `Local` hoặc `VPS`, chạy `Login`.
-Hoặc grpcurl (đặt `LEARNINGE_GRPC_REFLECTION=true` trong `deploy/.env` khi dev):
-
-```bash
-grpcurl -plaintext 127.0.0.1:50051 grpc.health.v1.Health/Check
-```
+**Gọi thử bằng Bruno ≥ 4.3:** Open Collection → thư mục [bruno/](bruno), chọn môi trường `Local` hoặc `VPS`, điền
+biến rồi chạy [Auth/Login](bruno/Auth/Login.bru) (chưa có tài khoản thì chạy `Auth/Register` trước). Đổi proto thì chép
+lại `proto/src/main/proto/learninge/app` vào `bruno/protos/learninge/app`.
 
 ## Kiểm thử
 

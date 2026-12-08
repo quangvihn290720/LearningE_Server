@@ -46,7 +46,7 @@ Trong container mọi dịch vụ dùng cổng quản trị 8081; compose chỉ 
 1. App gọi `edge:50051` với `authorization: Bearer <token>` và `x-client-version`.
 2. Chuỗi interceptor của edge, thứ tự ở `common/…/grpc/InterceptorOrder.java`: xóa metadata giả → gắn
    `x-request-id` → kiểm phiên bản app → cắt deadline → giới hạn theo IP → **xác thực token** → giới hạn theo token →
-   trần đồng thời → đổi ngoại lệ thành lỗi gRPC.
+   chặn gói quá 1 MiB → trần đồng thời → đổi ngoại lệ thành lỗi gRPC.
 3. `edge/…/forward/SyncForwarder` gọi `sync` kèm `x-internal-auth` và `x-user-id` (lấy từ token). Deadline là phần còn
    lại trừ 100 ms, Push tối đa 18 s (`RpcDeadlines`).
 4. `sync` kiểm khóa nội bộ trước (`InternalAuthServerInterceptor`), đúng mới đọc `x-user-id`.
@@ -148,3 +148,10 @@ sẽ nhận số app đã thấy và bị bỏ sót. Vì vậy `--ops=restore` n
 | Trang admin | `admin/…/AdminController`, `admin/src/main/resources/static/` |
 | Tin cho nhóm dev | `common/…/notify/`, `insight/…/service/DevAlerts`, `deploy/check.sh`, `deploy/notify.sh` |
 | Triển khai | `deploy/` |
+
+## 9. Giới hạn đã biết
+
+- **MongoDB ghim 8.0.38** (`deploy/docker-compose.yml`, `TestMongo`), ngoại lệ của quy tắc chỉ dùng bản phát hành
+  ≥ 2 tuần: bản cũ hơn không khởi động trên Linux kernel ≥ 6.19 (SERVER-121912), kernel của máy CI GitHub hiện nay.
+- **Chỉ một bản edge:** cache token và bộ đếm giới hạn tần suất nằm trong bộ nhớ của edge. Chạy hai bản thì mỗi bản
+  đếm riêng và cache thu hồi token không đồng bộ giữa các bản.

@@ -20,6 +20,10 @@ webhook: chế độ tách chỉ edge ra được Internet.
 VPS hiện tại: Ubuntu 24.04, 1 GB RAM, chế độ gộp sau Caddy, `api.vinhlinh-story.live`. Máy không biên dịch: mỗi lần
 `main` xanh, CI đẩy image `ghcr.io/quangvihn290720/learninge/all-in-one:<commit>`.
 
+**Một lần cho cả dự án:** sau lần đầu job `images` của CI chạy trên `main`, vào GitHub → Packages →
+`learninge/all-in-one` → Package settings → đổi sang *Public* (nếu chưa), để VPS kéo image không cần đăng nhập. Image
+chỉ chứa mã đã biên dịch, không có khóa.
+
 **Máy mới (một lần):**
 
 1. Tường lửa ở nhà cung cấp (Azure NSG): mở 80 và 443 cho mọi nơi, 22 chỉ cho IP của bạn. UFW không chặn được cổng
@@ -44,7 +48,8 @@ Sau đó thêm cron theo dõi (mục 7) và, nếu cần, trang admin (mục 4).
 người dùng; mất `LEARNINGE_SERVER_KEY` thì bộ đếm khóa đăng nhập về 0; mất mật khẩu Mongo thì không vào được kho phụ.
 Trong `/opt/LearningE_Server/deploy`, `docker compose …` tự dùng đúng các tệp trong `COMPOSE_FILE`, không cần `-f`.
 
-**Tự deploy.** Mỗi lần merge vào `main`, khoảng 5–10 phút sau server lên bản mới.
+**Tự deploy.** Mỗi lần merge vào `main`, khoảng 5–10 phút sau server lên bản mới. Chưa bật tự deploy thì sau mỗi lần
+merge chạy `deploy/deploy.sh` trên máy chủ.
 
 | Lệnh | Việc |
 |---|---|
@@ -61,7 +66,8 @@ Trong `/opt/LearningE_Server/deploy`, `docker compose …` tự dùng đúng cá
 
 **Quay lại bản cũ:** `deploy/auto-deploy.sh pause`, rồi `deploy/deploy.sh <commit cũ>`; xong việc thì `resume`. Nếu bản
 mới đã đổi lược đồ SQLite (thêm tệp trong `db/migration`), bản cũ có thể chạy sai trên lược đồ mới: khôi phục bản sao lưu
-ngay trước lần đổi (mục 8). Trước mỗi lần đổi lược đồ, dịch vụ cũng tự tạo `<file>.bak-<phiên bản>`.
+ngay trước lần đổi (mục 8). Trước mỗi lần đổi lược đồ, dịch vụ còn tự tạo `<file>.bak-<phiên bản>` cạnh tệp SQLite:
+hoàn tác lần đổi lược đồ = dừng dịch vụ, chép tệp đó đè lên `auth.db` hoặc `sync.db`, rồi chạy lại bản cũ.
 
 **gen-env không sửa `.env` đã có.** Biến mới trong `deploy/.env.example` (ví dụ `NOTIFY_WEBHOOK_URL`, `NOTIFY_SIGNUPS`)
 phải tự thêm vào `.env` trên VPS rồi `docker compose up -d`.
@@ -162,7 +168,7 @@ Lệnh chạy bằng chính image của dịch vụ, không mở cổng.
 | Tài khoản demo | `$C run --rm -e LEARNINGE_DEMO_SEED=true -e LEARNINGE_DEMO_PASSWORD='<mật khẩu>' edge --ops=demo-seed` |
 | Một lời gọi cụ thể | `$C logs edge \| grep <request_id>` |
 
-`demo-seed` tạo `demo1@learninge.test`, `demo2@learninge.test` và vài người học giả cho bảng xếp hạng, đi qua đúng RPC
+`demo-seed` tạo `demo1@learninge.test`, `demo2@learninge.test` và 8 người học giả cho bảng xếp hạng, đi qua đúng RPC
 như app. Chạy lại thì bỏ qua người đã có. `APP_ENV=prod` phải thêm `--confirm-prod`.
 
 **Chế độ gộp (VPS).** Cùng lệnh, chạy trong container `edge` đang có, thêm `--only=<dịch vụ>`. Mỗi lệnh khởi động JVM
@@ -203,6 +209,8 @@ Luật chung:
 
 **`deploy/check.sh`** kiểm container, dòng ERROR trong log, hàng đợi outbox dồn theo từng đích, outbox phải thử lại,
 tuổi bản sao lưu (26 giờ), đĩa, RAM + swap, hạn chứng chỉ TLS. In vấn đề và thoát 1; chỉ gửi khi tình trạng **đổi**.
+Hàng đợi đọc từ log của dịch vụ: `outbox_retry` (gửi lỗi phải thử lại, tối đa một dòng mỗi phút mỗi đích) và
+`outbox_pending` (mỗi phút, khi sự kiện cũ nhất chờ quá 5 phút hoặc hàng đợi quá 10.000 dòng).
 Báo lại khi chứng chỉ còn 14, 7, 3, 1 ngày và khi hết hạn; đĩa báo lại mỗi 5% (85, 90, 95…). Kiểm TLS chỉ khi có
 container caddy và `CADDY_TLS` trống. Thiếu `MemAvailable` thì bỏ qua RAM. Biến lấy từ môi trường trước, rồi
 `deploy/.env` (bỏ nháy và `\r` cuối dòng như Compose).
@@ -228,6 +236,9 @@ khi đang deploy.
 **`deploy/notify.sh`** gửi một tin bằng tay: `deploy/notify.sh alert "thử"` hoặc `deploy/notify.sh notify "…"`. Các
 script khác source tệp này (`notify_send`, `env_file_value`).
 
+**Log:** JSON (`LOG_FORMAT=logstash`), lọc theo `request_id`. Mỗi container giữ tối đa 30 MB (10 MB × 3 tệp) nên
+log cũ tự mất; cần giữ thì chép ra tệp sớm (`docker compose logs edge > edge.log`).
+
 **Thử:** `bash deploy/check-test.sh` (CI cũng chạy), `./gradlew build`, rồi `deploy/notify.sh alert "thử"` trên VPS.
 
 **MongoDB "unhealthy"** (máy 1 GB thiếu RAM làm kiểm sức khỏe chậm): API, đăng nhập, đồng bộ và trang admin vẫn chạy;
@@ -240,7 +251,8 @@ nội dung và bảng xếp hạng có thể tạm báo không dùng được. X
 xếp hạng dựng lại từ SQLite; chỉ mất nhật ký và số liệu của `insight`.
 
 Các bản này nằm **trên cùng máy**: xóa nhầm VM là mất cả dữ liệu lẫn bản sao lưu. Có sẵn script kéo về máy Windows
-(kiểm mã băm, giữ 30 lần; tệp chứa email và mật khẩu đã băm, giữ như bí mật), hiện nhóm chưa dùng:
+(kiểm mã băm, giữ 30 lần; tệp chứa email và mật khẩu đã băm, giữ như bí mật). Nhóm đã quyết (03/12) **không** chép
+bản sao lưu về máy cá nhân và chấp nhận rủi ro trên; script để sẵn nếu đổi ý:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File deploy/pull-backup.ps1 -Server <user>@api.example.com -Destination D:\LearningE-backup
@@ -258,8 +270,17 @@ $C run --rm auth --ops=outbox-replay --destination=sync
 $C run --rm gamification --ops=rebuild --clean
 ```
 
-Chế độ gộp: `docker compose stop edge`, rồi `docker compose run --rm --no-deps edge --only=sync --ops=restore
---from=/backup/sync-….db`, rồi `docker compose up -d --wait`. Khôi phục `auth` làm tương tự, bỏ dòng `outbox-replay`.
+Chế độ gộp (VPS, trong `/opt/LearningE_Server/deploy`, hàm `ops` ở mục 6):
+
+```bash
+docker compose stop edge
+docker compose run --rm --no-deps edge --only=sync --ops=restore --from=/backup/sync-….db
+docker compose up -d --wait
+ops --only=auth --ops=outbox-replay --destination=sync
+ops --only=gamification --ops=rebuild --clean
+```
+
+Khôi phục `auth` làm tương tự (`--only=auth`), bỏ bước `outbox-replay`.
 
 | Kho | Sau khi khôi phục |
 |---|---|
@@ -267,7 +288,7 @@ Chế độ gộp: `docker compose stop edge`, rồi `docker compose run --rm --
 | `auth` | Mọi máy phải đăng nhập lại. Tài khoản tạo sau bản sao lưu bị mất; tài khoản đã xóa sau bản sao lưu sống lại (đồng bộ vẫn bị từ chối): phải xóa lại |
 | Cả hai | Nên lấy hai bản cùng thời điểm |
 
-Diễn tập trên một bản sao: thêm `-p learninge-thu` vào lệnh compose.
+Diễn tập khôi phục ít nhất một lần trước buổi chấm, trên một bản sao: thêm `-p learninge-thu` vào lệnh compose.
 
 ## 9. Sự cố thường gặp
 
@@ -280,6 +301,7 @@ Diễn tập trên một bản sao: thêm `-p learninge-thu` vào lệnh compose
 | Bản mới lên rồi lỗi, bản cũ không chạy | Lược đồ SQLite đã đổi: khôi phục bản sao lưu trước lần deploy (mục 2, 8) |
 | MongoDB "unhealthy" | `cd deploy && docker compose restart mongo`; lặp lại thường xuyên thì máy thiếu RAM |
 | Không nhận tin webhook | Kiểm URL trong `deploy/.env` (VPS cũ phải tự thêm `NOTIFY_WEBHOOK_URL`); `deploy/notify.sh alert "thử"`; chế độ tách không gửi được tin của insight, content |
-| `check.sh` báo hàng đợi outbox dồn | `ops --only=sync --ops=outbox-list`; sửa lỗi rồi `--ops=outbox-requeue --all-dead` |
+| `check.sh` báo hàng đợi outbox dồn (`outbox_pending`, `outbox_retry`) | `ops --only=sync --ops=outbox-list` (và `auth`); sửa lỗi rồi `--ops=outbox-requeue --all-dead` |
+| Cần log cũ hơn mà không còn | Log mỗi container tối đa 30 MB (10 MB × 3 tệp, `docker-compose.yml`): lưu log ra tệp sớm khi điều tra |
 | Trang admin: "Server chưa có quyền ghi lên GitHub" | Token hết hạn hoặc thiếu quyền: tạo token mới (mục 4) |
 | Build dừng "Dependency verification failed" | `./gradlew --write-verification-metadata sha256 build` (README) |

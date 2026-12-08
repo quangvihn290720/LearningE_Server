@@ -1,7 +1,8 @@
 # Trạng thái task LearningE
 
 Rà ngày **08/12/2026**, đối chiếu với code thật của cả app lẫn server, không theo cột trạng thái trong
-`PROJECT-PLAN.md`. Tệp này chỉ ghi việc **còn mở**.
+`PROJECT-PLAN.md`. Bảng dưới chỉ ghi việc **còn mở**; đoạn "Đã xong" tóm tắt những gì xong kể từ lần rà trước và
+được viết lại mỗi lần rà.
 
 **Đã xong từ lần rà 03/12:** nội dung đầy đủ trên server và app (T-010, T-013, T-096, T-099; T01 hết lệch), thông báo
 cho nhóm dev N-01..N-06, T-008/T-040/T-130 trong code app (`QuizGenerator`, `AnswerChecker`, `ChestCounts` có test;
@@ -22,10 +23,11 @@ trang admin sửa được cả đề thi.
 | Dependency check | Thêm secret `NVD_API_KEY` cho job của server | Vinh |
 | "Đưa lên app" | Thử với GitHub thật trên VPS | Vinh |
 | Diễn tập khôi phục | Trên VPS, theo [DEPLOYMENT.md](DEPLOYMENT.md) mục 8 | Vinh |
-| VPS 4 GB | Quyết có nâng máy trước buổi chấm không | Vinh |
+| VPS 4 GB | Quyết có nâng lên `B2als_v2` trước buổi chấm không: khoảng 15 phút, ngừng 3–5 phút, làm trước 1–2 ngày | Vinh (quyết sau) |
 | Câu điền từ | Một số từ có ví dụ không chứa từ nên không có câu điền từ ([CONTENT.md](CONTENT.md), mục cuối) | chưa phân công |
 | `PROJECT-PLAN.md` | Cập nhật cột trạng thái theo tệp này | cả nhóm |
 
 ## Cách cập nhật tệp này
 
-Xong một việc thì xóa dòng của nó (và thêm vào câu "Đã xong"), **trong cùng PR với việc đó**.
+Xong một việc thì xóa dòng của nó khỏi bảng **trong cùng PR với việc đó**. Mỗi lần rà lại toàn bộ: đổi ngày rà, viết
+lại đoạn "Đã xong" cho khoảng thời gian từ lần rà trước, thêm việc mới phát sinh vào bảng.

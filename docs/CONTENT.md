@@ -51,7 +51,10 @@ Chọn tệp, xem trước từng dòng: `+` thêm, `~` sửa, `−` xóa, hoặ
 **Thêm và sửa** (từ không có trong tệp giữ nguyên) và **Thay cả bộ** (từ không có trong tệp bị xóa).
 
 - UTF-8, có hay không có BOM. Ngăn cách bằng dấu phẩy, chấm phẩy hoặc tab, tự nhận ra; dòng `sep=;` của Excel ở đầu
-  cũng được.
+  cũng được. Phẩy và chấm phẩy ngang nhau thì trang đoán (thường là phẩy) và ghi "Đoán dấu ngăn cách là …; nếu sai,
+  thêm dòng tiêu đề hoặc dòng sep=,".
+- Dòng đầu chỉ được coi là tiêu đề khi tên cột chỉ tới ít nhất hai trường khác nhau (hoặc một trường nếu dòng chỉ có
+  một ô). Vì vậy dòng dữ liệu như `word,từ` không bị nuốt làm tiêu đề. Luật này dùng cho cả CSV đề thi.
 - Tệp xuất có cột `term,reading,meaning,example,example_translation,uid`. **Giữ cột `uid`** khi sửa bằng Excel: sửa
   chính tả của từ mà vẫn giữ tiến độ người học. `uid` trống là từ mới. Không có cột `uid` thì khớp theo `term`, không kể
   hoa thường và dấu.
@@ -110,7 +113,7 @@ Trước khi phát hành APK, chép nội dung vào app để bản cài mới c
 2. Ở repo app: `tools/sync-content.ps1 -Server <đường dẫn repo server>`.
 3. Commit seed và `app/seed.lock` ở repo app.
 
-App đã đồng bộ tới commit server `210b881`. Nút nhập CSV trong app chỉ hiện với `learninge.devTools=true`; app nhập
+Seed hiện chép từ commit server nào: xem `server_commit` trong `app/seed.lock` của repo app. Nút nhập CSV trong app chỉ hiện với `learninge.devTools=true`; app nhập
 được tệp Quizlet, Anki, Excel và bỏ qua các cột `uid`, `pos`, `tags`.
 
 ## Hoàn tác
