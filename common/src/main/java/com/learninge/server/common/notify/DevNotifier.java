@@ -157,8 +157,9 @@ public final class DevNotifier implements AutoCloseable {
     static String scrub(String text) {
         String out = EMAIL.matcher(text).replaceAll("[ẩn]");
         out = UUID.matcher(out).replaceAll("[ẩn]");
-        out = IPV6.matcher(out).replaceAll("[ẩn]");
+        // IPv4 trước: "::ffff:192.0.2.1" mà che IPv6 trước thì còn lộ ".0.2.1".
         out = IPV4.matcher(out).replaceAll("[ẩn]");
+        out = IPV6.matcher(out).replaceAll("[ẩn]");
         return LONG_HEX.matcher(out).replaceAll("[ẩn]");
     }
 

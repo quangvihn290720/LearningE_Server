@@ -9,18 +9,24 @@
 
 NOTIFY_ENV_FILE="${NOTIFY_ENV_FILE:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/.env}"
 
-# Giá trị một biến: môi trường trước, rồi deploy/.env. Như Docker Compose: bỏ \r cuối dòng (tệp sửa trên Windows) và
-# cặp nháy bao ngoài.
+# env_file_value TÊN [tệp]: giá trị trong tệp env (mặc định deploy/.env), dòng cuối thắng. Như Docker Compose: bỏ \r
+# cuối dòng (tệp sửa trên Windows) và cặp nháy bao ngoài. deploy.sh, auto-deploy.sh cũng dùng.
+env_file_value() {
+  local file=${2:-$NOTIFY_ENV_FILE} value
+  [ -f "$file" ] || return 0
+  value=$(sed -n "s/^$1=//p" "$file" | tail -1)
+  value=${value%$'\r'}
+  case "$value" in
+    \"*\") value=${value#\"}; value=${value%\"} ;;
+    \'*\') value=${value#\'}; value=${value%\'} ;;
+  esac
+  printf '%s' "$value"
+}
+
+# Giá trị một biến: môi trường trước, rồi deploy/.env.
 setting() {
   local value="${!1:-}"
-  if [ -z "$value" ] && [ -f "$NOTIFY_ENV_FILE" ]; then
-    value=$(sed -n "s/^$1=//p" "$NOTIFY_ENV_FILE" | tail -1)
-    value=${value%$'\r'}
-    case "$value" in
-      \"*\") value=${value#\"}; value=${value%\"} ;;
-      \'*\') value=${value#\'}; value=${value%\'} ;;
-    esac
-  fi
+  [ -n "$value" ] || value=$(env_file_value "$1")
   printf '%s' "$value"
 }
 

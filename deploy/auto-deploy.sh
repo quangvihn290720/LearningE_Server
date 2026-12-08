@@ -13,7 +13,7 @@ STATE="${LEARNINGE_STATE_DIR:-$HOME/.local/state/learninge}"
 WAIT_ALERT_SECONDS=3600
 
 env_value() {
-  sed -n "s/^$1=//p" .env | tail -1
+  env_file_value "$1" .env          # notify.sh: bỏ nháy và CR cuối dòng như Docker Compose
 }
 
 # notify alert|notify "nội dung": in ra và gửi webhook (alert: lỗi; notify: tin để xem).

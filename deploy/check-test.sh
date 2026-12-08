@@ -203,6 +203,10 @@ printf 'ALERT_WEBHOOK_URL="https://quoted.example/hook"\r\n' >> "$NOTIFY_ENV_FIL
 : > "$FAKE_SENT"
 bash "$here/notify.sh" alert "x"
 expect "nháy và CR bị bỏ" contains "$(cat "$FAKE_SENT")" 'https://quoted.example/hook {"text"'
+# env_file_value (deploy.sh, auto-deploy.sh): chỉ đọc tệp, không đọc môi trường.
+printf "LEARNINGE_TAG='abc123'\r\nEDGE_DOMAIN=api.example.com\n" > "$work/prod.env"
+value=$(LEARNINGE_TAG=env-wins bash -c '. "$1/notify.sh"; env_file_value LEARNINGE_TAG "$2"' _ "$here" "$work/prod.env")
+expect "env_file_value bỏ nháy, CR và không lấy môi trường" [ "$value" = abc123 ]
 
 echo "check-test: $passed đúng, $failures sai"
 [ "$failures" -eq 0 ]

@@ -90,10 +90,18 @@ public final class DevAlerts {
         Instant now = clock.instant();
         flushLocks(now);
         long count = newUsers.poll(now);
-        if (count > 0 && !notifier.send(Channel.NOTIFY, "user.registered", String.format(
-                "+%d tài khoản mới trong %d phút (hôm nay: %d)",
-                count, SIGNUP_WINDOW.toMinutes(), signupsToday.getAsLong()))) {
-            newUsers.requeue(count);
+        if (count == 0) {
+            return;
+        }
+        boolean sent = false;
+        try {
+            sent = notifier.send(Channel.NOTIFY, "user.registered", String.format(
+                    "+%d tài khoản mới trong %d phút (hôm nay: %d)",
+                    count, SIGNUP_WINDOW.toMinutes(), signupsToday.getAsLong()));
+        } finally {
+            if (!sent) {
+                newUsers.requeue(count); // kể cả khi MongoDB lỗi lúc đọc số hôm nay
+            }
         }
     }
 
