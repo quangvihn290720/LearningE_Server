@@ -39,12 +39,21 @@ class XpRulesTest {
 
     @Test
     void absurdEventsEarnNothing() {
-        assertThat(xp(XpSourceType.XP_SOURCE_TYPE_CARD_SESSION, 50, 0)).isEqualTo(100);
-        assertThat(xp(XpSourceType.XP_SOURCE_TYPE_CARD_SESSION, 51, 0)).isZero();
+        assertThat(xp(XpSourceType.XP_SOURCE_TYPE_CARD_SESSION, 71, 0)).isZero();
         assertThat(xp(XpSourceType.XP_SOURCE_TYPE_QUIZ, 11, 0)).isZero();
-        assertThat(xp(XpSourceType.XP_SOURCE_TYPE_EXAM, 21, 0)).isZero();
+        assertThat(xp(XpSourceType.XP_SOURCE_TYPE_EXAM, 51, 0)).isZero();
         assertThat(xp(XpSourceType.XP_SOURCE_TYPE_QUIZ, 0, 0)).isZero();
         assertThat(XpRules.baseXp(event(XpSourceType.XP_SOURCE_TYPE_QUIZ, 5, 0, 3, NOW), NOW)).isZero();
+    }
+
+    /**
+     * Đề có sẵn 30 câu, trình nhập nội dung cho tới 50 câu; phiên hôm nay gồm tối đa 50 thẻ ôn và 20 từ mới.
+     */
+    @Test
+    void largestRealSessionsEarnXp() {
+        assertThat(xp(XpSourceType.XP_SOURCE_TYPE_EXAM, 25, 5)).isEqualTo(25);
+        assertThat(xp(XpSourceType.XP_SOURCE_TYPE_EXAM, 50, 0)).isEqualTo(50);
+        assertThat(xp(XpSourceType.XP_SOURCE_TYPE_CARD_SESSION, 70, 0)).isEqualTo(140);
     }
 
     @Test
