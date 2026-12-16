@@ -54,11 +54,15 @@ public final class XpRules {
         return VnTime.date(occurredAt > receivedAt + MAX_FUTURE_MILLIS ? receivedAt : occurredAt);
     }
 
+    /**
+     * Số mục lớn nhất app tạo được trong một lần: 50 thẻ ôn cộng 20 từ mới, 10 câu quiz, đề thi 50 câu
+     * (giới hạn của ContentValidator).
+     */
     private static int maxItems(XpSourceType type) {
         return switch (type) {
-            case XP_SOURCE_TYPE_CARD_SESSION -> 50;
+            case XP_SOURCE_TYPE_CARD_SESSION -> 70;
             case XP_SOURCE_TYPE_QUIZ -> 10;
-            case XP_SOURCE_TYPE_EXAM -> 20;
+            case XP_SOURCE_TYPE_EXAM -> 50;
             default -> 0;
         };
     }
